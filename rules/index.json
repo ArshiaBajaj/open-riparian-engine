@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.2",
+  "updated": "2026-11-28",
+  "description": "Registry of shoreline rule packs. The app loads this file and then each pack listed under 'file'.",
+  "packs": [
+    {
+      "id": "ga-forsyth-lanier",
+      "file": "ga-forsyth-lanier.json",
+      "name": "Lake Lanier / Forsyth County, GA",
+      "state": "GA",
+      "waterbody": "Lake Sidney Lanier",
+      "status": "flagship: county + state rules sourced; USACE property line is a placeholder",
+      "lastReviewed": "2026-11-28",
+      "rules": 12,
+      "verifiedRules": 10
+    },
+    {
+      "id": "ga-cherokee-allatoona",
+      "file": "ga-cherokee-allatoona.json",
+      "name": "Lake Allatoona / Cherokee County, GA",
+      "state": "GA",
+      "waterbody": "Allatoona Lake",
+      "status": "county buffers sourced; USACE line + cove rule unverified",
+      "lastReviewed": "2026-11-28",
+      "rules": 8,
+      "verifiedRules": 6
+    },
+    {
+      "id": "ga-sc-hartwell",
+      "file": "ga-sc-hartwell.json",
+      "name": "Lake Hartwell / USACE Savannah District (GA–SC)",
+      "state": "GA/SC",
+      "waterbody": "Hartwell Lake",
+      "status": "USACE program rules sourced; property line + riprap zone width are placeholders",
+      "lastReviewed": "2026-11-28",
+      "rules": 7,
+      "verifiedRules": 7
+    },
+    {
+      "id": "nc-mecklenburg-norman",
+      "file": "nc-mecklenburg-norman.json",
+      "name": "Lake Norman / Mecklenburg County, NC (Duke Energy)",
+      "state": "NC",
+      "waterbody": "Lake Norman",
+      "status": "state Catawba buffer sourced; town watershed buffer + Duke pier limits need confirmation",
+      "lastReviewed": "2026-11-28",
+      "rules": 9,
+      "verifiedRules": 4
+    },
+    {
+      "id": "tx-travis-austin",
+      "file": "tx-travis-austin.json",
+      "name": "Lake Travis / LCRA Highland Lakes, TX",
+      "state": "TX",
+      "waterbody": "Lake Travis",
+      "status": "681 datum + LCRA/Travis Co. triggers sourced; shoreline setback width unverified",
+      "lastReviewed": "2026-11-28",
+      "rules": 8,
+      "verifiedRules": 6
+    }
+  ]
+}

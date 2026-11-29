@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Riparian &amp; Shoreline Compliance Engine · v2</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Open-source shoreline compliance engine: lake buffers, setbacks, and USACE/utility dock rules as pluggable JSON rule packs.">
+<style>
+:root{--bg:#f3efe6;--panel:#fffdf8;--ink:#1c2830;--muted:#6a757d;--line:#ddd6c8;--accent:#0e6a87;--bad:#c0392b;--warn:#c7880a;--ok:#2e8b57;--info:#2f6db5;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);min-height:48px;flex-wrap:wrap}
+header h1{font-size:14.5px;margin:0;font-weight:650}
+header .tag{font:11px var(--mono);color:var(--muted)}
+header .spacer{flex:1}
+main{display:grid;grid-template-columns:280px minmax(0,1fr) 340px;flex:1;min-height:0}
+aside{overflow:auto;padding:12px 12px 24px;background:var(--panel)}
+aside.left{border-right:1px solid var(--line)} aside.right{border-left:1px solid var(--line)}
+section{margin-bottom:15px}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 7px;font-weight:650}
+select,input,textarea,button{font:inherit;color:inherit}
+select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+input[type=number]{width:66px;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:#fff;font-family:var(--mono);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button{padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+button:hover{border-color:#b9b0a0;background:#fbf8f1} button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff} button.primary:hover{filter:brightness(1.07);background:var(--accent)}
+.row{display:flex;align-items:center;gap:8px} .row label{flex:1}
+.btngrid{display:grid;grid-template-columns:1fr 1fr;gap:6px} .btngrid button{text-align:left;font-size:12px}
+.stack{display:grid;gap:6px} .stack button{text-align:left}
+.chk{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:12.5px}
+.meta{font-size:11.5px;color:var(--muted);margin-top:6px} .meta b{color:var(--ink);font-weight:600}
+.warnbox{font-size:11.5px;color:#7a5306;background:#fdf3e1;border-radius:6px;padding:6px 8px;margin-top:6px}
+details{font-size:11.5px;margin-top:6px} details summary{cursor:pointer;color:var(--accent)} details ul{margin:5px 0;padding-left:16px} details li{margin-bottom:4px}
+.badge{display:inline-block;font:700 9.5px var(--mono);padding:1px 5px;border-radius:4px;background:#fdf3e1;color:#8a5a00;vertical-align:1px}
+.badge.src{background:#e7f1f5;color:#0e6a87}
+.selbox{border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff}
+.selbox .grid{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;font-size:12px}
+.gov{margin-top:8px;font-size:11.5px;padding:6px 7px;border-radius:6px;background:#fbefe9;color:#7a2a1c} .gov.ok{background:#eaf5ee;color:#1f5e3b} .gov.pm{background:#fdf3e1;color:#7a5306}
+.muted{color:var(--muted)} .mono{font-family:var(--mono)}
+#center{display:grid;grid-template-rows:1fr auto;min-width:0;min-height:0}
+#stage{position:relative;overflow:hidden;min-height:320px}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:rgba(28,40,48,.92);color:#fff;font:11px/1.35 var(--mono);padding:6px 8px;border-radius:6px;white-space:pre;display:none;z-index:5}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#1c2830;color:#fff;padding:7px 12px;border-radius:7px;font-size:12px;display:none;z-index:6;max-width:80%}
+#drawer{border-top:1px solid var(--line);background:var(--panel);display:none;padding:10px 12px} #drawer.open{display:block}
+#drawer textarea{width:100%;height:240px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:6px;padding:8px;background:#fffef9;resize:vertical}
+#drawer .bar{display:flex;gap:6px;align-items:center;margin-bottom:7px;flex-wrap:wrap}
+#jsonmsg{font-size:12px;white-space:pre-wrap;margin-top:6px} #jsonmsg.err{color:var(--bad)} #jsonmsg.okm{color:var(--ok)}
+.metrics{width:100%;border-collapse:collapse;font-size:12px} .metrics td{padding:3px 0;border-bottom:1px dashed #ebe5d9} .metrics td:last-child{text-align:right;font-family:var(--mono)}
+.bar-wrap{height:8px;background:#eee8dc;border-radius:5px;overflow:hidden;margin:6px 0 2px;position:relative}
+.bar-fill{height:100%;background:var(--ok);width:0%;transition:width .15s} .bar-limit{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.summary{display:flex;gap:6px;margin-bottom:8px}
+.pill{flex:1;text-align:center;border-radius:7px;padding:6px 4px;font-size:11px;border:1px solid var(--line);background:#fff}
+.pill b{display:block;font-size:17px;font-family:var(--mono)} .pill.v b{color:var(--bad)} .pill.p b{color:var(--warn)} .pill.i b{color:var(--info)}
+.finding{border-left:3px solid var(--line);padding:6px 8px;margin:0 0 6px;background:#fff;border-radius:0 6px 6px 0;font-size:12px;cursor:pointer}
+.finding:hover{background:#fbf8f1} .finding.violation{border-left-color:var(--bad)} .finding.permit{border-left-color:var(--warn)} .finding.info{border-left-color:var(--info)}
+.finding .hd{display:flex;justify-content:space-between;gap:6px;font-weight:600} .finding .rid{font:10.5px var(--mono);color:var(--muted);font-weight:400}
+.finding .cite{font-size:10.5px;color:var(--muted);margin-top:2px}
+#log{font:11px/1.45 var(--mono);background:#1d262c;color:#cfd8dc;border-radius:7px;padding:8px;height:170px;overflow:auto}
+#log .add{color:#ff8a80} #log .res{color:#9be7a8} #log .sys{color:#90caf9}
+.legend{display:grid;gap:3px;font-size:11px} .legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.2);flex:none}
+footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:7px 16px;border-top:1px solid var(--line);background:var(--panel);font-size:11.5px;color:var(--muted)}
+footer a{color:var(--accent);text-decoration:none} footer a:hover{text-decoration:underline} footer .spacer{flex:1}
+kbd{font:10.5px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff}
+@media (max-width:1150px){main{grid-template-columns:1fr}#stage{height:70vh}aside{border:0!important;border-bottom:1px solid var(--line)!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Open Riparian &amp; Shoreline Compliance Engine</h1>
+  <span class="tag" id="verTag">v2 · geometry core ⟂ JSON rule registry</span>
+  <span class="spacer"></span>
+  <button class="primary" id="btnReport">🖨 Pre-permit site summary</button>
+</header>
+<main>
+<aside class="left">
+  <section>
+    <h2>Jurisdiction rule pack</h2>
+    <select id="packSel"></select>
+    <div class="meta" id="packMeta"></div>
+    <div class="row" style="margin-top:7px"><button id="btnJson" style="flex:1">{ } Custom rule JSON</button></div>
+  </section>
+  <section>
+    <h2>Site geometry</h2>
+    <div class="stack">
+      <button id="siteDemo">◇ Editable demo shoreline</button>
+      <button id="siteSample">◆ Sample Lanier cove (GeoJSON preset)</button>
+      <button id="siteUploadBtn">⇪ Load parcel / shoreline GeoJSON…</button>
+      <input type="file" id="siteFile" accept=".geojson,.json,application/geo+json,application/json" hidden>
+    </div>
+    <div class="meta" id="siteMeta"></div>
+    <div class="row" id="coveRow" style="margin-top:6px;display:none"><label for="coveW" style="font-size:12px">Cove width at dock (ft)</label><input type="number" id="coveW" min="0" step="5" placeholder="—"></div>
+  </section>
+  <section>
+    <h2>Terrain</h2>
+    <div class="row"><label for="slope">Upland slope</label><span class="mono" id="slopeVal"></span></div>
+    <input type="range" id="slope" min="3" max="40" step="0.5">
+    <div class="muted" style="font-size:11px">v2 still uses a uniform slope, so an elevation datum becomes a horizontal offset of <span class="mono">(E − pool) ÷ slope</span>. LiDAR terrain is next on the roadmap.</div>
+  </section>
+  <section>
+    <h2>Add structure</h2>
+    <div class="btngrid" id="addBtns"></div>
+  </section>
+  <section>
+    <h2>Selected</h2>
+    <div id="selPanel" class="selbox muted"></div>
+  </section>
+  <section>
+    <h2>Layers</h2>
+    <label class="chk"><input type="checkbox" id="tZones" checked> Regulatory zone fills</label>
+    <label class="chk"><input type="checkbox" id="tOutlines" checked> Offset outlines (iso-contours)</label>
+    <label class="chk"><input type="checkbox" id="tContours" checked> Elevation contours</label>
+    <label class="chk"><input type="checkbox" id="tSides" checked> Projected side lot lines</label>
+    <label class="chk"><input type="checkbox" id="tNaive"> Debug: miter offset vs. pruned</label>
+    <div class="muted mono" id="naiveStat" style="font-size:11px"></div>
+  </section>
+  <section>
+    <h2>Export</h2>
+    <div class="btngrid">
+      <button id="expAudit">Audit .json</button>
+      <button id="expGeo">Zones .geojson</button>
+      <button id="expPack">Rule pack .json</button>
+      <button id="resetBtn">Reset structures</button>
+    </div>
+  </section>
+</aside>
+
+<div id="center">
+  <div id="stage"><canvas id="cv"></canvas><div id="tip"></div><div id="toast"></div></div>
+  <div id="drawer">
+    <div class="bar">
+      <b style="font-size:12px">Custom rule pack JSON</b><span style="flex:1"></span>
+      <button id="jLoad">Load current pack</button><button id="jFormat">Format</button>
+      <button id="jApply" class="primary">Validate &amp; apply as "Custom"</button><button id="jClose">Close</button>
+    </div>
+    <textarea id="jsonTa" spellcheck="false"></textarea>
+    <div id="jsonmsg"></div>
+  </div>
+</div>
+
+<aside class="right">
+  <section>
+    <h2>Compliance audit</h2>
+    <div class="summary">
+      <div class="pill v"><b id="nV">0</b>violations</div>
+      <div class="pill p"><b id="nP">0</b>permits</div>
+      <div class="pill i"><b id="nI">0</b>advisories</div>
+    </div>
+    <div id="findings"></div>
+  </section>
+  <section>
+    <h2>Impervious surface math</h2>
+    <table class="metrics" id="metrics"></table>
+    <div class="bar-wrap"><div class="bar-fill" id="impBar"></div><div class="bar-limit" id="impLimit" style="display:none"></div></div>
+    <div class="muted" style="font-size:11px" id="impNote"></div>
+  </section>
+  <section><h2>Zones in this pack</h2><div class="legend" id="legend"></div></section>
+  <section><h2>Audit log</h2><div id="log"></div></section>
+</aside>
+</main>
+<footer>
+  <span>Open source · <a id="lnkRepo" href="#">GitHub</a> · <a id="lnkContrib" href="CONTRIBUTING.md">Add your lake: rule contribution guide</a> · <a href="rules/index.json">Rule registry</a> · <a href="test.html">Run test suite</a></span>
+  <span class="spacer"></span>
+  <span id="metricsFoot" title="Stored only in this browser's localStorage. Nothing is sent anywhere."></span>
+  <span>Research prototype. Not a survey, permit, or legal determination.</span>
+</footer>
+
+<script src="riparian-core.js"></script>
+<script src="bundle.js"></script>
+<script>
+"use strict";
+const C = window.RiparianCore;
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = C.fmt, fmtPct = C.fmtPct;
+
+/* ═══════════════ STATE ═══════════════ */
+const S = {
+  manifest: null, packs: {}, packSource: "", packId: "ga-forsyth-lanier", pack: null,
+  slope: 12, site: null, sel: null, drag: null, result: null, prevKeys: null,
+  show: { zones: true, outlines: true, contours: true, sides: true, naive: false },
+  v: { s: 1, ox: 0, oy: 0, dpr: 1 }, iso: new Map(), raster: null, rasterKey: "", naive: null, siteVersion: 0
+};
+
+/* ═══════════════ LOCAL, PRIVACY-FRIENDLY METRICS ═══════════════ */
+const METRIC_KEY = "ore.metrics.v1";
+const M = (() => { try { return Object.assign({ checks: 0, reports: 0, imports: 0, sessions: 0, since: new Date().toISOString().slice(0, 10) }, JSON.parse(localStorage.getItem(METRIC_KEY) || "{}")); } catch (e) { return { checks: 0, reports: 0, imports: 0, sessions: 0, since: "" }; } })();
+function bump(k) { M[k] = (M[k] || 0) + 1; try { localStorage.setItem(METRIC_KEY, JSON.stringify(M)); } catch (e) { /* storage may be blocked */ } renderFootMetrics(); }
+function renderFootMetrics() {
+  $("metricsFoot").innerHTML = `This browser: <b>${M.checks}</b> compliance checks · <b>${M.reports}</b> site summaries · <b>${M.imports}</b> imports <a href="#" id="mReset" title="Clear local counters">reset</a>`;
+  $("mReset").onclick = e => { e.preventDefault(); Object.assign(M, { checks: 0, reports: 0, imports: 0 }); try { localStorage.removeItem(METRIC_KEY); } catch (er) {} renderFootMetrics(); };
+}
+
+/* ═══════════════ RULE REGISTRY LOADING ═══════════════ */
+async function loadRegistry() {
+  let manifest = null, packs = {}, source = "";
+  if (location.protocol.startsWith("http")) {
+    try {
+      manifest = await (await fetch("rules/index.json", { cache: "no-cache" })).json();
+      await Promise.all(manifest.packs.map(async e => { packs[e.id] = await (await fetch("rules/" + e.file, { cache: "no-cache" })).json(); }));
+      source = "live · rules/";
+    } catch (err) { manifest = null; packs = {}; }
+  }
+  if (!manifest) {
+    const b = window.RIPARIAN_BUNDLE;
+    if (!b) throw new Error("No rule packs: rules/ could not be fetched and bundle.js is missing.");
+    manifest = b.manifest; packs = clone(b.packs);
+    source = location.protocol === "file:" ? "embedded bundle (file://)" : "embedded bundle (fallback)";
+  }
+  for (const [id, p] of Object.entries(packs)) {
+    const v = C.validatePack(p);
+    if (!v.ok) { logLine("add", `✗ rule pack ${id} failed validation: ${v.errors[0]}`); delete packs[id]; }
+  }
+  S.manifest = manifest; S.packs = packs; S.packSource = source;
+  S.packs.custom = Object.assign(clone(packs["ga-forsyth-lanier"] || Object.values(packs)[0]), { id: "custom", name: "Custom rule JSON", state: "—", status: "user-defined" });
+}
+
+/* ═══════════════ SITES ═══════════════ */
+function demoCtrl() {
+  const pts = [];
+  for (let x = -40; x <= 300; x += 20) pts.push({ x, y: 250 - 34 * Math.exp(-(((x - 172) / 30) ** 2)) + 9 * Math.sin(x / 31) + 6 * Math.exp(-(((x - 70) / 25) ** 2)) });
+  return pts;
+}
+function demoStructures() {
+  return [
+    { id: "s1", type: "house", x: 112, y: 52, w: 46, h: 36, rot: 0 },
+    { id: "s2", type: "deck", x: 112, y: 80, w: 24, h: 14, rot: 0 },
+    { id: "s3", type: "patio", x: 178, y: 92, w: 18, h: 16, rot: 0 },
+    { id: "s4", type: "retaining_wall", x: 70, y: 182, w: 34, h: 2.5, rot: -6 },
+    { id: "s5", type: "dock_gangway", x: 120, y: 232, w: 4, h: 56, rot: 0 },
+    { id: "s6", type: "dock_float", x: 120, y: 274, w: 24, h: 24, rot: 0 }
+  ];
+}
+function makeDemoSite() {
+  return { kind: "demo", name: "Editable demo shoreline", ctrl: demoCtrl(), bbox: { x0: 0, y0: 0, x1: 260, y1: 320 }, G: 2,
+    origin: null, opposite: null, oppositeLand: null, coveWidthFt: 160, structures: demoStructures(), nextId: 7, note: "Synthetic shoreline. Drag the ● handles." };
+}
+function demoShoreY(pts, x) {
+  let lo = 0, hi = pts.length - 1; if (x <= pts[0].x) return pts[0].y; if (x >= pts[hi].x) return pts[hi].y;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m].x <= x) lo = m; else hi = m; }
+  const a = pts[lo], b = pts[hi], t = (x - a.x) / ((b.x - a.x) || 1e-9); return a.y + t * (b.y - a.y);
+}
+/** (re)derive shoreline, distance field, side lines and parcel for the current site */
+function rebuildSite() {
+  const st = S.site;
+  if (st.kind === "demo") {
+    st.shorePts = C.catmullRom(st.ctrl, 10);
+    const L = { x0: 20, x1: 240, y0: 10 };
+    st.parcel = [{ x: L.x0, y: L.y0 }, { x: L.x1, y: L.y0 }, { x: L.x1, y: demoShoreY(st.shorePts, L.x1) }]
+      .concat(st.shorePts.filter(p => p.x > L.x0 && p.x < L.x1).reverse(), [{ x: L.x0, y: demoShoreY(st.shorePts, L.x0) }]);
+  }
+  st.shore = C.orientShoreline(C.makeShoreline(st.shorePts), C.polygonCentroid(st.parcel));
+  st.field = C.buildField(st.shore, st.bbox, st.G);
+  st.sd = (x, y) => C.fieldAt(st.field, x, y);
+  st.sideLines = C.sideLinesFromParcel(st.parcel, st.sd);
+  S.iso.clear(); S.rasterKey = ""; S.naive = null; S.siteVersion++;
+}
+
+/* GeoJSON → site.  Accepts lon/lat (WGS84) or projected feet/meters. Feature roles go in properties.role. */
+function parseSiteGeoJSON(gj, name) {
+  const feats = gj.type === "FeatureCollection" ? gj.features : gj.type === "Feature" ? [gj] : [];
+  const role = f => String((f.properties && (f.properties.role || f.properties.ROLE)) || "").toLowerCase();
+  const isPoly = f => f.geometry && /Polygon/.test(f.geometry.type), isLine = f => f.geometry && /LineString/.test(f.geometry.type);
+  const parcelF = feats.find(f => role(f) === "parcel" && isPoly(f)) || feats.find(f => isPoly(f) && !role(f));
+  const shoreF = feats.find(f => role(f) === "shoreline" && isLine(f)) || feats.find(f => isLine(f) && !role(f));
+  if (!parcelF || !shoreF) throw new Error('Need a parcel Polygon and a shoreline LineString. Set properties.role to "parcel" and "shoreline".');
+  const oppF = feats.find(f => role(f) === "opposite_shoreline" && isLine(f)), oppLandF = feats.find(f => role(f) === "opposite_land" && isPoly(f));
+  const ring = g => g.type === "Polygon" ? g.coordinates[0] : g.coordinates.reduce((m, p) => (p[0].length > m.length ? p[0] : m), []);
+  const line = g => g.type === "LineString" ? g.coordinates : g.coordinates.reduce((m, l) => (l.length > m.length ? l : m), []);
+  const raw = { parcel: ring(parcelF.geometry), shore: line(shoreF.geometry), opp: oppF ? line(oppF.geometry) : null, oppLand: oppLandF ? ring(oppLandF.geometry) : null };
+  const all = [].concat(raw.parcel, raw.shore, raw.opp || [], raw.oppLand || []);
+  const lonlat = all.every(c => Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90);
+  let tf, origin = null, offset = null, unitNote;
+  if (lonlat) {
+    const lon0 = raw.parcel.reduce((s, c) => s + c[0], 0) / raw.parcel.length, lat0 = raw.parcel.reduce((s, c) => s + c[1], 0) / raw.parcel.length;
+    origin = { lon: lon0, lat: lat0 }; tf = c => C.projectLonLat(c[0], c[1], origin); unitNote = "WGS84 lon/lat → local feet";
+  } else {
+    const k = /^m/i.test(String((gj.properties && gj.properties.units) || (gj.crs && JSON.stringify(gj.crs)) || "")) ? 3.280839895 : 1;
+    const cx = raw.parcel.reduce((s, c) => s + c[0], 0) / raw.parcel.length, cy = raw.parcel.reduce((s, c) => s + c[1], 0) / raw.parcel.length;
+    offset = { x: cx, y: cy, k }; tf = c => ({ x: (c[0] - cx) * k, y: -(c[1] - cy) * k }); unitNote = k === 1 ? "projected coordinates (assumed feet)" : "projected meters → feet";
+  }
+  const parcel = raw.parcel.map(tf); if (parcel.length > 1 && Math.hypot(parcel[0].x - parcel[parcel.length - 1].x, parcel[0].y - parcel[parcel.length - 1].y) < 1e-6) parcel.pop();
+  const pb = C.bboxOf(parcel), span = Math.max(pb.x1 - pb.x0, pb.y1 - pb.y0), pad = Math.max(80, 0.7 * span);
+  const bbox = { x0: pb.x0 - pad, y0: pb.y0 - pad, x1: pb.x1 + pad, y1: pb.y1 + pad };
+  // keep the longest run of shoreline vertices near the site (big NHD lines can have 100k vertices)
+  const far = { x0: bbox.x0 - 400, y0: bbox.y0 - 400, x1: bbox.x1 + 400, y1: bbox.y1 + 400 };
+  const inside = p => p.x >= far.x0 && p.x <= far.x1 && p.y >= far.y0 && p.y <= far.y1;
+  let best = [], cur = [];
+  for (const p of raw.shore.map(tf)) { if (inside(p)) cur.push(p); else { if (cur.length > best.length) best = cur; cur = []; } }
+  if (cur.length > best.length) best = cur;
+  if (best.length < 2) throw new Error("The shoreline does not pass near the parcel.");
+  const G = Math.max(1, Math.ceil(Math.max(bbox.x1 - bbox.x0, bbox.y1 - bbox.y0) / 230));
+  return { kind: "geojson", name: name || (gj.name || "Imported site"), shorePts: best, parcel, bbox, G, origin, offset, unitNote,
+    opposite: raw.opp ? raw.opp.map(tf) : null, oppositeLand: raw.oppLand ? raw.oppLand.map(tf) : null,
+    coveWidthFt: null, structures: [], nextId: 1, note: (gj.properties && gj.properties.disclaimer) || "" };
+}
+function dockPose(dist) {
+  const st = S.site, c = C.polygonCentroid(st.parcel), q = C.nearest(st.shore, c.x, c.y);
+  let dx = q.x - c.x, dy = q.y - c.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  return { x: q.x + dx * dist, y: q.y + dy * dist, rot: Math.atan2(-dx, dy) * 180 / Math.PI };
+}
+function seedImportedStructures() {
+  const st = S.site, c = C.polygonCentroid(st.parcel), g = dockPose(18), f = dockPose(18 + 28 + 13);
+  // house: on the line from the dock landfall through the centroid, ~70% of the way to the rear lot line
+  const q = C.nearest(st.shore, c.x, c.y); let ux = c.x - q.x, uy = c.y - q.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  let far = 0; for (let t = 0; t < 2000 && C.pointInPolygon(st.parcel, q.x + ux * (t + 1), q.y + uy * (t + 1)); t++) far = t + 1;
+  const hd = Math.max(far * 0.7, Math.min(far - 20, 60));
+  st.structures = [
+    { id: "s1", type: "house", x: q.x + ux * hd, y: q.y + uy * hd, w: 46, h: 36, rot: Math.round(g.rot) },
+    { id: "s2", type: "dock_gangway", x: g.x, y: g.y, w: 4, h: 56, rot: g.rot },
+    { id: "s3", type: "dock_float", x: f.x, y: f.y, w: 24, h: 26, rot: f.rot }
+  ];
+  st.nextId = 4;
+}
+function setSite(site, msg) {
+  S.site = site; S.sel = null; rebuildSite();
+  if (site.kind === "geojson" && !site.structures.length) seedImportedStructures();
+  renderSiteMeta(); resize(); refresh(); if (msg) logLine("sys", msg);
+}
+function renderSiteMeta() {
+  const st = S.site, area = C.polygonArea(st.parcel);
+  $("siteMeta").innerHTML = `<b>${esc(st.name)}</b><br>Parcel polygon: ${fmt(area)} sq ft (${(area / 43560).toFixed(2)} ac)` +
+    (st.origin ? `<br>Origin ${st.origin.lat.toFixed(5)}, ${st.origin.lon.toFixed(5)} · ${esc(st.unitNote)}` : st.unitNote ? `<br>${esc(st.unitNote)}` : "") +
+    `<br>Grid ${st.G} ft · ${st.shore.n} shoreline segments` + (st.opposite ? " · opposite bank loaded" : "") +
+    (st.note ? `<div class="warnbox">${esc(st.note)}</div>` : "");
+  $("coveRow").style.display = st.opposite ? "none" : "flex";
+  $("coveW").value = st.coveWidthFt || "";
+}
+
+/* ═══════════════ EVALUATION ═══════════════ */
+function evaluate() {
+  const st = S.site;
+  S.result = C.evaluate(S.pack, { sd: st.sd, shore: st.shore, parcel: st.parcel, sideLines: st.sideLines, opposite: st.opposite,
+    coveWidthFt: st.coveWidthFt, slope: S.slope, structures: st.structures });
+  diffLog();
+}
+let raf = 0, checkTimer = 0;
+function refresh(rebuild) {
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; if (rebuild) rebuildSite(); evaluate(); renderPanels(); draw(); });
+}
+function countCheck() { clearTimeout(checkTimer); checkTimer = setTimeout(() => bump("checks"), 350); }
+
+/* ═══════════════ RENDERING ═══════════════ */
+const cv = $("cv"), g2 = cv.getContext("2d"), stage = $("stage");
+const sx = x => S.v.ox + (x - S.site.bbox.x0) * S.v.s, sy = y => S.v.oy + (y - S.site.bbox.y0) * S.v.s;
+const wx = X => (X - S.v.ox) / S.v.s + S.site.bbox.x0, wy = Y => (Y - S.v.oy) / S.v.s + S.site.bbox.y0;
+function resize() {
+  if (!S.site) return;
+  const r = stage.getBoundingClientRect(), b = S.site.bbox; S.v.dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * S.v.dpr); cv.height = Math.max(1, r.height * S.v.dpr);
+  S.v.s = Math.min((r.width - 36) / (b.x1 - b.x0), (r.height - 36) / (b.y1 - b.y0));
+  S.v.ox = (r.width - (b.x1 - b.x0) * S.v.s) / 2; S.v.oy = (r.height - (b.y1 - b.y0) * S.v.s) / 2;
+  draw();
+}
+function isoCached(v) { const k = v.toFixed(3); if (!S.iso.has(k)) S.iso.set(k, C.isoLines(S.site.field, v)); return S.iso.get(k); }
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+/** land/water/zone fills rasterized from the distance field (works for any shoreline shape) */
+function buildRaster() {
+  const st = S.site, b = st.bbox, key = [S.siteVersion, S.slope, S.packId, S.show.zones, S.result.zones.map(z => z.a + ":" + z.b).join()].join("|");
+  if (key === S.rasterKey && S.raster) return S.raster;
+  const span = Math.max(b.x1 - b.x0, b.y1 - b.y0), step = Math.max(0.35, span / 720);
+  const w = Math.ceil((b.x1 - b.x0) / step), h = Math.ceil((b.y1 - b.y0) / step);
+  const can = S.raster || document.createElement("canvas"); can.width = w; can.height = h;
+  const ctx = can.getContext("2d"), img = ctx.createImageData(w, h), D = img.data;
+  const zs = S.show.zones ? S.result.zones.filter(z => z.b > 0).map(z => ({ a: z.a, b: z.b, c: hexRgb(z.color || "#888888") })) : [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = b.x0 + (i + 0.5) * step, y = b.y0 + (j + 0.5) * step, d = st.sd(x, y), o = (j * w + i) * 4;
+    let r, g, bl;
+    if (d < 0) { const t = Math.min(1, -d / 160); r = 196 - 56 * t; g = 223 - 34 * t; bl = 234 - 22 * t; }
+    else { r = 241; g = 235; bl = 220; for (const z of zs) if (d >= z.a && d < z.b) { r += (z.c[0] - r) * 0.15; g += (z.c[1] - g) * 0.15; bl += (z.c[2] - bl) * 0.15; } }
+    D[o] = r; D[o + 1] = g; D[o + 2] = bl; D[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0); S.raster = can; S.rasterKey = key; return can;
+}
+function pathPts(c, pts, close) { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo : c.moveTo).call(c, sx(p.x), sy(p.y))); if (close) c.closePath(); }
+function drawIso(v, style, width, dash) {
+  const lines = isoCached(v); g2.save(); g2.strokeStyle = style; g2.lineWidth = width; g2.setLineDash(dash || []);
+  for (const L of lines) { g2.beginPath(); L.forEach((p, i) => (i ? g2.lineTo : g2.moveTo).call(g2, sx(p[0]), sy(p[1]))); g2.stroke(); }
+  g2.restore(); return lines;
+}
+function labelLines(lines, text, color, prefer) {
+  const b = S.site.bbox; let best = null;
+  for (const L of lines) for (const p of L) if (p[0] > b.x0 + 2 && p[0] < b.x1 - 2 && p[1] > b.y0 + 4 && p[1] < b.y1 - 4) {
+    const score = prefer === "left" ? -p[0] : p[0]; if (!best || score > best.score) best = { p, score };
+  }
+  if (!best) return;
+  const X = sx(best.p[0]) + (prefer === "left" ? 3 : -3), Y = sy(best.p[1]) - 2;
+  g2.save(); g2.font = "600 10.5px -apple-system,Segoe UI,sans-serif"; g2.textAlign = prefer === "left" ? "left" : "right"; g2.textBaseline = "bottom";
+  g2.lineJoin = "round"; g2.lineWidth = 3.5; g2.strokeStyle = "rgba(255,253,248,.92)"; g2.strokeText(text, X, Y); g2.fillStyle = color; g2.fillText(text, X, Y); g2.restore();
+}
+const darken = h => { const [r, g, b] = hexRgb(h); return `rgb(${r * .6 | 0},${g * .6 | 0},${b * .6 | 0})`; };
+function niceStep(x) { for (const s of [1, 2, 5, 10, 20, 50]) if (s >= x) return s; return 100; }
+
+function draw(snapshot) {
+  if (!S.site || !S.result) return;
+  const st = S.site, b = st.bbox, c = g2, W = (b.x1 - b.x0) * S.v.s, H = (b.y1 - b.y0) * S.v.s;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(S.v.dpr, 0, 0, S.v.dpr, 0, 0);
+  c.fillStyle = "#e9e3d6"; c.fillRect(0, 0, cv.width, cv.height);
+  c.save(); c.beginPath(); c.rect(S.v.ox, S.v.oy, W, H); c.clip();
+  c.imageSmoothingEnabled = true; c.drawImage(buildRaster(), S.v.ox, S.v.oy, W, H);
+
+  if (st.oppositeLand) {
+    c.save(); c.fillStyle = "#ece6d6"; pathPts(c, st.oppositeLand, true); c.fill(); c.clip();
+    c.strokeStyle = "rgba(120,100,70,.18)"; c.lineWidth = 1; for (let k = -2000; k < 4000; k += 9) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k - 900, 900); c.stroke(); }
+    c.restore();
+  }
+  if (st.opposite) { c.save(); c.strokeStyle = "#1b5e7a"; c.lineWidth = 1.6; pathPts(c, st.opposite); c.stroke(); c.restore(); }
+
+  if (S.show.contours) {
+    const wE = S.pack.waterSurface.elevation, step = niceStep((S.slope / 100) * 14 * Math.max(1, (b.x1 - b.x0) / 300));
+    const maxD = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+    for (let k = 0; k < 90; k++) {
+      const elev = Math.ceil((wE + 0.001) / step) * step + k * step, d = (elev - wE) / (S.slope / 100);
+      if (d > maxD) break;
+      const major = elev % (step * 5) === 0, lines = drawIso(d, "rgba(120,92,60,.33)", major ? 1.1 : 0.6);
+      if (major || step >= 5) labelLines(lines, elev + "′", "rgba(110,84,56,.85)", "left");
+    }
+  }
+  if (S.show.outlines) for (const z of S.result.zones) {
+    if (!(z.b > 0 && z.b < 2000)) continue;
+    const priv = Math.abs(z.b - S.result.dParcel) < 1e-6 && S.result.dParcel > 0;
+    const lines = drawIso(z.b, z.color || "#555", priv ? 2.2 : 1.5, priv ? [] : [6, 4]);
+    labelLines(lines, `${z.label} (${fmt(z.b)} ft)`, darken(z.color || "#555555"));
+    if (z.a > 0) drawIso(z.a, z.color || "#555", 1, [2, 4]);
+  }
+  c.save(); c.strokeStyle = "#1b5e7a"; c.lineWidth = 2.4; pathPts(c, st.shore.pts); c.stroke(); c.restore();
+  labelLines([st.shore.pts.map(p => [p.x, p.y])], `${S.pack.waterSurface.label} · ${S.pack.waterSurface.elevation}′`, "#1b5e7a", "left");
+
+  // parcel
+  c.save(); c.strokeStyle = "rgba(28,40,48,.7)"; c.lineWidth = 1.2; c.setLineDash([8, 3, 2, 3]); pathPts(c, st.parcel, true); c.stroke(); c.restore();
+  // projected side lot lines
+  if (S.show.sides) for (const L of st.sideLines) {
+    c.save(); c.strokeStyle = "rgba(28,40,48,.45)"; c.lineWidth = 1; c.setLineDash([2, 4]);
+    c.beginPath(); c.moveTo(sx(L.p.x), sy(L.p.y)); c.lineTo(sx(L.p.x + L.dir.x * 400), sy(L.p.y + L.dir.y * 400)); c.stroke(); c.restore();
+  }
+  // cove-width measurement
+  const cv0 = S.result.cove;
+  if (cv0 && cv0.from && cv0.to) {
+    c.save(); c.strokeStyle = "#5e35b1"; c.fillStyle = "#5e35b1"; c.lineWidth = 1.4; c.setLineDash([5, 3]);
+    c.beginPath(); c.moveTo(sx(cv0.from.x), sy(cv0.from.y)); c.lineTo(sx(cv0.to.x), sy(cv0.to.y)); c.stroke(); c.setLineDash([]);
+    const t = 1 / 3, mx = cv0.from.x + (cv0.to.x - cv0.from.x) * t, my = cv0.from.y + (cv0.to.y - cv0.from.y) * t;
+    c.beginPath(); c.arc(sx(mx), sy(my), 3.5, 0, 7); c.fill();
+    c.font = "600 10.5px -apple-system,Segoe UI,sans-serif"; c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(255,253,248,.9)";
+    const label = `cove ${fmt(cv0.width)} ft · ⅓ = ${fmt(cv0.limit)} ft · reach ${fmt(cv0.reach)} ft`;
+    c.strokeText(label, sx(mx) + 6, sy(my) + 4); c.fillText(label, sx(mx) + 6, sy(my) + 4); c.restore();
+  }
+  // debug offsets
+  if (S.show.naive) {
+    const land = S.result.zones.filter(z => z.b > 0 && z.b < 400).map(z => z.b), d = land.length ? Math.max(...land) : 50, key = S.siteVersion + "|" + d;
+    if (!S.naive || S.naive.key !== key) { const raw = C.miterOffset(st.shore, d), pr = C.pruneOffset(st.shore, raw, d); S.naive = { key, d, raw, pr, a: C.countSelfIntersections(raw), b: C.countSelfIntersections(pr) }; }
+    c.save(); c.strokeStyle = "#d500f9"; c.lineWidth = 1.3; c.setLineDash([3, 3]); pathPts(c, S.naive.raw); c.stroke();
+    c.setLineDash([]); c.strokeStyle = "#4a148c"; c.lineWidth = 1.6; pathPts(c, S.naive.pr); c.stroke(); c.restore();
+    $("naiveStat").textContent = `${fmt(S.naive.d)}-ft miter offset: ${S.naive.a} self-intersections → pruned: ${S.naive.b}`;
+  } else $("naiveStat").textContent = "";
+
+  for (const s of st.structures) drawStruct(s, snapshot);
+  if (st.kind === "demo" && !snapshot) for (const p of st.ctrl) if (p.x >= b.x0 && p.x <= b.x1) {
+    c.beginPath(); c.arc(sx(p.x), sy(p.y), 4.5, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 1.6; c.strokeStyle = "#1b5e7a"; c.stroke();
+  }
+  c.restore();
+  // frame, scale bar, orientation
+  c.strokeStyle = "rgba(28,40,48,.35)"; c.lineWidth = 1; c.strokeRect(S.v.ox, S.v.oy, W, H);
+  const span = b.x1 - b.x0, sb = span > 600 ? 100 : 50, bx = S.v.ox + 12, by = S.v.oy + H - 14, L = sb * S.v.s;
+  c.fillStyle = "rgba(255,253,248,.85)"; c.fillRect(bx - 6, by - 16, L + 58, 24);
+  c.fillStyle = "#1c2830"; c.fillRect(bx, by - 3, L / 2, 4); c.strokeStyle = "#1c2830"; c.strokeRect(bx, by - 3, L, 4);
+  c.font = "10.5px ui-monospace,Menlo,monospace"; c.textBaseline = "middle"; c.fillText(sb + " ft", bx + L + 6, by - 1);
+  c.textAlign = "right"; c.fillStyle = "rgba(28,40,48,.7)"; c.fillText(st.origin || st.offset ? "↑ N · local feet" : "↑ upland · local feet", S.v.ox + W - 8, S.v.oy + 12); c.textAlign = "left";
+}
+function drawStruct(s, snapshot) {
+  const c = g2, ps = S.result.perStructure.find(p => p.st === s), t = S.result.types[s.type] || {}, P = C.rectCorners(s);
+  const col = !ps ? "#777" : ps.status === "violation" ? "#c0392b" : ps.status === "permit" ? "#c7880a" : "#2e8b57";
+  c.save(); pathPts(c, P, true);
+  const [r, g, b] = hexRgb(t.color || "#777777"); c.fillStyle = `rgba(${r},${g},${b},${t.impervious ? 0.82 : 0.55})`; c.fill();
+  if (!t.impervious) { c.save(); c.clip(); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1; for (let k = -500; k < 500; k += 6) { c.beginPath(); c.moveTo(sx(s.x) + k, sy(s.y) - 300); c.lineTo(sx(s.x) + k + 300, sy(s.y)); c.stroke(); } c.restore(); }
+  const sel = S.sel === s && !snapshot;
+  c.lineWidth = sel ? 3 : 2; c.strokeStyle = col; c.stroke();
+  if (sel) {
+    c.setLineDash([4, 3]); c.lineWidth = 1; c.strokeStyle = "#1c2830"; c.stroke(); c.setLineDash([]);
+    const h = rotHandle(s); c.beginPath(); c.moveTo(sx(s.x), sy(s.y)); c.lineTo(h.X, h.Y); c.stroke();
+    c.beginPath(); c.arc(h.X, h.Y, 6, 0, 7); c.fillStyle = "#fff"; c.fill(); c.stroke();
+  }
+  c.font = "700 10px -apple-system,Segoe UI,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.translate(sx(s.x), sy(s.y)); let ang = s.rot * Math.PI / 180; if (s.h > s.w * 2.5) ang += Math.PI / 2; if (Math.cos(ang) < 0) ang += Math.PI; c.rotate(ang);
+  c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.85)"; c.strokeText(t.short || s.type, 0, 0); c.fillStyle = "#1c2830"; c.fillText(t.short || s.type, 0, 0);
+  c.restore();
+}
+function rotHandle(s) { const r = Math.max(s.w, s.h) / 2 * S.v.s + 22, a = (s.rot - 90) * Math.PI / 180; return { X: sx(s.x) + Math.cos(a) * r, Y: sy(s.y) + Math.sin(a) * r }; }
+
+/* ═══════════════ PANELS ═══════════════ */
+function logLine(cls, text) {
+  const el = document.createElement("div"); el.className = cls; el.textContent = new Date().toLocaleTimeString([], { hour12: false }) + "  " + text;
+  $("log").prepend(el); while ($("log").children.length > 200) $("log").lastChild.remove();
+}
+function label(type) { return (S.result && S.result.types[type] || C.STRUCT_TYPES[type] || { label: type }).label; }
+function diffLog() {
+  const now = new Map(S.result.findings.filter(f => f.sev !== "info").map(f => [f.key, f]));
+  if (S.prevKeys) {
+    for (const [k, f] of now) if (!S.prevKeys.has(k)) logLine("add", `+ ${f.ruleId} ${f.st ? label(f.st.type) : "site"}: ${f.sev}`);
+    for (const [k, f] of S.prevKeys) if (!now.has(k)) logLine("res", `✓ ${f.ruleId} ${f.st ? label(f.st.type) : "site"}: resolved`);
+  }
+  S.prevKeys = now;
+}
+function findingDetail(f) {
+  if (f.detail) return f.detail;
+  if (f.area == null) return "";
+  let d = f.outside ? `${fmt(f.area)} sq ft outside ${f.zoneLabels.join(" / ")}` : `${fmt(f.area)} sq ft inside ${f.zoneLabels.join(" / ")}`;
+  if (f.shortfall && f.sev === "violation") d += ` · move ≈${fmt(f.shortfall)} ft upland`;
+  return d;
+}
+function renderPanels() {
+  const R = S.result, F = R.findings;
+  $("nV").textContent = F.filter(f => f.sev === "violation").length; $("nP").textContent = F.filter(f => f.sev === "permit").length; $("nI").textContent = F.filter(f => f.sev === "info").length;
+  const box = $("findings"); box.innerHTML = F.length ? "" : '<div class="muted">No findings under this pack.</div>';
+  for (const f of F) {
+    const d = document.createElement("div"); d.className = "finding " + f.sev; const det = findingDetail(f);
+    d.innerHTML = `<div class="hd"><span>${esc(f.st ? label(f.st.type) : "Site / parcel")} ${f.unverified ? '<span class="badge" title="This rule has not been confirmed against the primary ordinance text">UNVERIFIED</span>' : ""}</span><span class="rid">${esc(f.ruleId)}</span></div>
+      <div>${esc(f.rule.message)}</div>${det ? `<div class="mono" style="font-size:11px;margin-top:2px">${esc(det)}</div>` : ""}<div class="cite">${esc(f.rule.citation)}</div>`;
+    if (f.st) d.onclick = () => { S.sel = f.st; renderSel(); draw(); };
+    box.appendChild(d);
+  }
+  const m = R.metrics, rows = [["Private parcel area", `${fmt(m.parcelArea)} sq ft (${(m.parcelArea / 43560).toFixed(2)} ac)`], ["Impervious on parcel", `${fmt(m.impArea)} sq ft`], ["Impervious %", fmtPct(m.impPct)], ["All impervious (incl. off-parcel)", `${fmt(m.impTotal)} sq ft`]];
+  for (const z of R.zones) if (z.b > 0 && m.impByZone[z.id] > 0.5) rows.push([`↳ inside ${z.label}`, `${fmt(m.impByZone[z.id])} sq ft`]);
+  $("metrics").innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("");
+  const lim = m.impLimit != null ? m.impLimit : m.impRef, scale = Math.max(40, (lim || 25) * 1.6);
+  $("impBar").style.width = Math.min(100, 100 * (isFinite(m.impPct) ? m.impPct : scale) / scale) + "%";
+  $("impBar").style.background = lim != null && m.impPct > lim ? (m.impLimit != null ? "var(--bad)" : "var(--warn)") : "var(--ok)";
+  if (lim != null) { $("impLimit").style.display = "block"; $("impLimit").style.left = (100 * lim / scale) + "%"; } else $("impLimit").style.display = "none";
+  $("impNote").textContent = m.impLimit != null ? `Mark = ${m.impLimit}% (${m.impLimitRule}).` : m.impRef != null ? `Mark = ${m.impRef}% watershed-wide reference. It is not a parcel limit.` : "No impervious-% rule in this pack.";
+  $("legend").innerHTML = R.zones.map(z => `<span><i style="background:${esc(z.color || "#888")}"></i><span>${esc(z.label)} <span class="mono muted">${z.a < -9000 ? "−∞" : fmt(z.a)}→${z.b > 9000 ? "∞" : fmt(z.b)} ft</span>${z.verified === false ? ' <span class="badge">UNVERIFIED</span>' : ""}</span></span>`).join("");
+  renderSel();
+}
+function renderSel() {
+  const s = S.sel, box = $("selPanel");
+  if (!s) { box.className = "selbox muted"; box.innerHTML = 'Click a structure. Drag to move, use the ◯ handle to rotate.<br><kbd>R</kbd> rotate · <kbd>←↑→↓</kbd> nudge 1 ft · <kbd>Del</kbd> remove'; return; }
+  const ps = S.result.perStructure.find(p => p.st === s); if (!ps) return;
+  const t = S.result.types[s.type] || {};
+  const gov = ps.governing ? `<div class="gov"><b>Governing constraint:</b> ${esc(ps.governing.ruleId)} (needs ${fmt(ps.governing.requiredClearance)} ft clearance). Most restrictive of ${ps.findings.filter(f => f.sev === "violation").length} violation(s); move ≈${fmt(ps.governing.shortfall)} ft upland.</div>`
+    : ps.status === "violation" ? `<div class="gov">Violation: ${esc(ps.findings.filter(f => f.sev === "violation").map(f => f.ruleId).join(", "))}</div>`
+    : ps.status === "permit" ? `<div class="gov pm">Allowed with permit(s): ${esc(ps.findings.map(f => f.ruleId).join(", "))}</div>`
+    : `<div class="gov ok">Compliant under ${esc(S.pack.name)}</div>`;
+  box.className = "selbox";
+  box.innerHTML = `<div style="font-weight:650;margin-bottom:6px">${esc(t.label || s.type)} <span class="muted mono" style="font-weight:400">${esc(s.id)}</span></div>
+  <div class="grid">
+    <span>Width (ft)</span><input type="number" id="pW" step="0.5" min="1" value="${s.w}">
+    <span>Depth (ft)</span><input type="number" id="pH" step="0.5" min="1" value="${s.h}">
+    <span>Rotation (°)</span><input type="number" id="pR" step="1" value="${Math.round(s.rot)}">
+    <span>Footprint</span><span class="mono">${fmt(s.w * s.h)} sq ft · ${t.impervious ? "impervious" : "pervious"}</span>
+    <span>To waterline</span><span class="mono">${ps.minSd > 0 ? fmt(ps.minSd) + " ft (exact)" : "crosses shoreline"}</span>
+    ${ps.reach > 0.05 ? `<span>Reach into water</span><span class="mono">${fmt(ps.reach)} ft</span>` : ""}
+  </div>${gov}
+  <div class="row" style="margin-top:8px"><button id="pFix" ${ps.governing ? "" : "disabled"} style="flex:1">Auto-move upland</button><button id="pDel">Delete</button></div>`;
+  const upd = () => { s.w = Math.max(0.5, +$("pW").value || s.w); s.h = Math.max(0.5, +$("pH").value || s.h); s.rot = +$("pR").value || 0; refresh(); countCheck(); };
+  $("pW").onchange = $("pH").onchange = $("pR").onchange = upd;
+  $("pDel").onclick = removeSel; $("pFix").onclick = () => autoFix(s);
+}
+function autoFix(s) {
+  for (let i = 0; i < 8; i++) {
+    const ps = S.result.perStructure.find(p => p.st === s); if (!ps || !ps.governing) break;
+    const e = 0.5, gx = (S.site.sd(s.x + e, s.y) - S.site.sd(s.x - e, s.y)) / (2 * e), gy = (S.site.sd(s.x, s.y + e) - S.site.sd(s.x, s.y - e)) / (2 * e), gl = Math.hypot(gx, gy) || 1;
+    const b = S.site.bbox, step = ps.governing.shortfall + 0.5;
+    s.x = clamp(s.x + gx / gl * step, b.x0, b.x1); s.y = clamp(s.y + gy / gl * step, b.y0, b.y1); evaluate();
+  }
+  const ps = S.result.perStructure.find(p => p.st === s);
+  logLine("sys", `auto-moved ${label(s.type)} ${ps && ps.governing ? "(still blocked: no compliant spot found inside the parcel)" : "to clear all setbacks"}`);
+  renderPanels(); draw(); countCheck();
+}
+function removeSel() { if (!S.sel) return; logLine("sys", `removed ${label(S.sel.type)}`); S.site.structures = S.site.structures.filter(x => x !== S.sel); S.sel = null; refresh(); countCheck(); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 3800); }
+
+/* ═══════════════ INTERACTION ═══════════════ */
+function hitStruct(x, y) {
+  const st = S.site.structures;
+  for (let i = st.length - 1; i >= 0; i--) {
+    const s = st[i], c = Math.cos(-s.rot * Math.PI / 180), n = Math.sin(-s.rot * Math.PI / 180), dx = x - s.x, dy = y - s.y;
+    const u = dx * c - dy * n, v = dx * n + dy * c, pad = 4 / S.v.s;
+    if (Math.abs(u) <= s.w / 2 + pad && Math.abs(v) <= s.h / 2 + pad) return s;
+  }
+  return null;
+}
+const evPos = e => { const r = cv.getBoundingClientRect(); return { X: e.clientX - r.left, Y: e.clientY - r.top }; };
+cv.addEventListener("pointerdown", e => {
+  if (!S.site) return;
+  const { X, Y } = evPos(e), x = wx(X), y = wy(Y); cv.setPointerCapture(e.pointerId);
+  if (S.sel) { const h = rotHandle(S.sel); if (Math.hypot(X - h.X, Y - h.Y) < 9) { S.drag = { kind: "rot", s: S.sel }; return; } }
+  if (S.site.kind === "demo") for (const p of S.site.ctrl) if (Math.hypot(X - sx(p.x), Y - sy(p.y)) < 8) { S.drag = { kind: "shore", p }; return; }
+  const s = hitStruct(x, y);
+  if (s) { S.sel = s; S.drag = { kind: "move", s, dx: x - s.x, dy: y - s.y, moved: false }; S.site.structures = S.site.structures.filter(q => q !== s).concat(s); renderSel(); draw(); return; }
+  S.sel = null; renderSel(); draw();
+});
+cv.addEventListener("pointermove", e => {
+  if (!S.site || !S.result) return;
+  const { X, Y } = evPos(e), x = wx(X), y = wy(Y), D = S.drag, b = S.site.bbox;
+  if (D) {
+    if (D.kind === "move") { D.s.x = clamp(x - D.dx, b.x0, b.x1); D.s.y = clamp(y - D.dy, b.y0, b.y1); D.moved = true; refresh(); }
+    else if (D.kind === "rot") { D.s.rot = Math.round(Math.atan2(Y - sy(D.s.y), X - sx(D.s.x)) * 180 / Math.PI + 90); if (!e.shiftKey) D.s.rot = Math.round(D.s.rot / 5) * 5; refresh(); }
+    else if (D.kind === "shore") { D.p.y = clamp(y, 150, b.y1 - 8); refresh(true); }
+    $("tip").style.display = "none"; return;
+  }
+  if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) { $("tip").style.display = "none"; return; }
+  const d = S.site.sd(x, y), elev = S.pack.waterSurface.elevation + d * S.slope / 100;
+  const opp = S.site.oppositeLand && C.pointInPolygon(S.site.oppositeLand, x, y);
+  const inZ = S.result.zones.filter(z => d >= z.a && d < z.b).map(z => "· " + z.label);
+  let geo = "";
+  if (S.site.origin) { const ll = C.unprojectLonLat(x, y, S.site.origin); geo = `\n${ll[1].toFixed(6)}, ${ll[0].toFixed(6)}`; }
+  $("tip").textContent = opp ? `opposite bank (not evaluated)${geo}` : `${d >= 0 ? "upland" : "water"}  ${fmt(Math.abs(d))} ft from ${S.pack.waterSurface.label.toLowerCase()}\nelev ≈ ${elev.toFixed(1)} ft${geo}\n${inZ.join("\n") || "· outside all regulated zones"}`;
+  const tip = $("tip"), sr = stage.getBoundingClientRect(); tip.style.display = "block";
+  tip.style.left = Math.min(X + 14, sr.width - tip.offsetWidth - 6) + "px"; tip.style.top = Math.min(Y + 14, sr.height - tip.offsetHeight - 6) + "px";
+  cv.style.cursor = hitStruct(x, y) ? "move" : (S.site.kind === "demo" && S.site.ctrl.some(p => Math.hypot(X - sx(p.x), Y - sy(p.y)) < 8)) ? "ns-resize" : "crosshair";
+});
+cv.addEventListener("pointerup", () => {
+  const D = S.drag; S.drag = null; if (!D) return;
+  if (D.kind === "move" && D.moved) logLine("sys", `moved ${label(D.s.type)}`);
+  if (D.kind === "shore") logLine("sys", "shoreline edited; distance field rebuilt");
+  renderSel(); countCheck();
+});
+cv.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
+window.addEventListener("keydown", e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !S.sel) return;
+  const s = S.sel; let hit = true;
+  if (e.key === "Delete" || e.key === "Backspace") removeSel();
+  else if (e.key === "r" || e.key === "R") s.rot += e.shiftKey ? -15 : 15;
+  else if (e.key === "ArrowLeft") s.x -= 1; else if (e.key === "ArrowRight") s.x += 1; else if (e.key === "ArrowUp") s.y -= 1; else if (e.key === "ArrowDown") s.y += 1;
+  else hit = false;
+  if (hit) { e.preventDefault(); refresh(); countCheck(); }
+});
+
+/* ═══════════════ CONTROLS ═══════════════ */
+function populatePacks() {
+  const groups = {};
+  for (const e of S.manifest.packs) if (S.packs[e.id]) (groups[e.state] = groups[e.state] || []).push(e);
+  $("packSel").innerHTML = Object.entries(groups).map(([st, es]) => `<optgroup label="${esc(st)}">${es.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("") +
+    `<optgroup label="Custom"><option value="custom">${esc(S.packs.custom.name)}</option></optgroup>`;
+  $("packSel").value = S.packId;
+}
+function setPack(id, quiet) {
+  S.packId = id; S.pack = S.packs[id]; const P = S.pack;
+  const nv = P.rules.filter(r => r.verified === false).length;
+  $("packMeta").innerHTML = `<b>${esc(P.id)}</b> · schema ${esc(P.schemaVersion)} <span class="badge src">${esc(S.packSource)}</span><br>${esc(P.status || "")}` +
+    `<br>${P.zones.length} zones · ${P.rules.length} rules (${P.rules.length - nv} sourced, ${nv} unverified)${P.lastReviewed ? " · reviewed " + esc(P.lastReviewed) : ""}` +
+    (P.parcel && P.parcel.note ? `<div class="warnbox">⚠ ${esc(P.parcel.note)}</div>` : "") +
+    ((P.verificationNotes || []).length ? `<details><summary>Verification notes (${P.verificationNotes.length})</summary><ul>${P.verificationNotes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : "") +
+    ((P.sources || []).length ? `<details><summary>Sources (${P.sources.length})</summary><ul>${P.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("")}</ul></details>` : "");
+  S.prevKeys = null; S.rasterKey = ""; S.naive = null;
+  evaluate(); renderPanels(); draw();
+  S.prevKeys = new Map(S.result.findings.filter(f => f.sev !== "info").map(f => [f.key, f]));
+  if (!quiet) { logLine("sys", `rule pack → ${P.name}: ${S.result.findings.filter(f => f.sev === "violation").length} violation(s), ${S.result.findings.filter(f => f.sev === "permit").length} permit flag(s)`); countCheck(); }
+}
+$("packSel").onchange = e => { setPack(e.target.value); if (e.target.value === "custom") openDrawer(); };
+$("slope").oninput = e => {
+  S.slope = +e.target.value; $("slopeVal").textContent = `${S.slope}% (${(Math.atan(S.slope / 100) * 180 / Math.PI).toFixed(1)}°)`;
+  refresh(); clearTimeout($("slope").t); $("slope").t = setTimeout(() => { logLine("sys", `slope set to ${S.slope}%`); bump("checks"); }, 450);
+};
+$("addBtns").innerHTML = Object.entries(C.STRUCT_TYPES).map(([k, t]) => `<button data-t="${k}">+ ${esc(t.label.split(" /")[0])}</button>`).join("");
+$("addBtns").onclick = e => {
+  const k = e.target.dataset && e.target.dataset.t; if (!k) return;
+  const t = C.STRUCT_TYPES[k], st = S.site, b = st.bbox; let pose;
+  if (t.waterFacility) pose = dockPose(k === "dock_float" ? 18 + 28 + 13 : 18);
+  else { const c = C.polygonCentroid(st.parcel); pose = { x: clamp(c.x + (Math.random() - .5) * 40, b.x0, b.x1), y: clamp(c.y + (Math.random() - .5) * 40, b.y0, b.y1), rot: 0 }; }
+  const s = { id: "s" + (st.nextId++), type: k, x: pose.x, y: pose.y, w: t.w, h: t.h, rot: pose.rot };
+  st.structures.push(s); S.sel = s; logLine("sys", `added ${t.label}`); refresh(); countCheck();
+};
+for (const [id, key] of [["tZones", "zones"], ["tOutlines", "outlines"], ["tContours", "contours"], ["tSides", "sides"], ["tNaive", "naive"]]) $(id).onchange = e => { S.show[key] = e.target.checked; S.rasterKey = ""; draw(); };
+$("resetBtn").onclick = () => { if (S.site.kind === "demo") { S.site.ctrl = demoCtrl(); S.site.structures = demoStructures(); S.site.nextId = 7; } else seedImportedStructures(); S.sel = null; logLine("sys", "structures reset"); refresh(true); };
+$("coveW").onchange = e => { S.site.coveWidthFt = +e.target.value || null; refresh(); countCheck(); };
+$("siteDemo").onclick = () => setSite(makeDemoSite(), "site → editable demo shoreline");
+$("siteSample").onclick = async () => {
+  let gj = null;
+  if (location.protocol.startsWith("http")) { try { gj = await (await fetch("samples/lanier-cove-sample.geojson")).json(); } catch (e) { gj = null; } }
+  if (!gj && window.RIPARIAN_BUNDLE) gj = window.RIPARIAN_BUNDLE.samples["lanier-cove-sample"];
+  try { setSite(parseSiteGeoJSON(gj, "Sample Lanier cove (synthetic geometry)"), "site → sample Lanier cove GeoJSON"); toast("Loaded the sample cove. Its geometry is synthetic, not a surveyed parcel."); }
+  catch (err) { toast("Sample failed: " + err.message); }
+};
+$("siteUploadBtn").onclick = () => $("siteFile").click();
+$("siteFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const gj = JSON.parse(await f.text());
+    setSite(parseSiteGeoJSON(gj, f.name), `imported ${f.name}`); bump("imports"); toast(`Imported ${f.name}`);
+  } catch (err) { toast("Import failed: " + err.message); logLine("add", "import failed: " + err.message); }
+  e.target.value = "";
+};
+
+/* custom JSON drawer */
+function openDrawer() { $("drawer").classList.add("open"); if (!$("jsonTa").value) $("jsonTa").value = JSON.stringify(S.packs.custom, null, 2); setTimeout(resize, 0); }
+$("btnJson").onclick = () => { if ($("drawer").classList.contains("open")) { $("drawer").classList.remove("open"); setTimeout(resize, 0); } else openDrawer(); };
+$("jClose").onclick = () => { $("drawer").classList.remove("open"); setTimeout(resize, 0); };
+$("jLoad").onclick = () => { $("jsonTa").value = JSON.stringify(S.pack, null, 2); msg("Loaded the active pack. Edit it, then apply.", false); };
+$("jFormat").onclick = () => { try { $("jsonTa").value = JSON.stringify(JSON.parse($("jsonTa").value), null, 2); msg("Formatted.", false); } catch (e) { msg("JSON parse error: " + e.message, true); } };
+$("jApply").onclick = () => {
+  let p; try { p = JSON.parse($("jsonTa").value); } catch (e) { return msg("JSON parse error: " + e.message, true); }
+  p.id = "custom"; const v = C.validatePack(p);
+  if (!v.ok) return msg(`✗ ${v.errors.length} error(s):\n• ` + v.errors.join("\n• "), true);
+  p.name = p.name && !/^Custom/.test(p.name) ? "Custom: " + p.name : (p.name || "Custom rule JSON");
+  S.packs.custom = p; populatePacks(); $("packSel").value = "custom"; setPack("custom");
+  msg("✓ Valid. Applied as the Custom pack." + (v.warnings.length ? "\nWarnings:\n• " + v.warnings.join("\n• ") : ""), false);
+};
+function msg(t, err) { const m = $("jsonmsg"); m.textContent = t; m.className = err ? "err" : "okm"; }
+
+/* ═══════════════ EXPORTS ═══════════════ */
+function download(name, obj) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function toOut(p) {   // local feet → original coordinate space for export
+  const st = S.site;
+  if (st.origin) return C.unprojectLonLat(p.x, p.y, st.origin);
+  if (st.offset) return [p.x / st.offset.k + st.offset.x, -p.y / st.offset.k + st.offset.y];
+  return [p.x, -p.y];
+}
+function auditObject() {
+  const R = S.result, st = S.site;
+  return { generatedAt: new Date().toISOString(), engine: "riparian-core " + C.VERSION,
+    rulePack: { id: S.pack.id, name: S.pack.name, schemaVersion: S.pack.schemaVersion, lastReviewed: S.pack.lastReviewed, source: S.packSource },
+    site: { name: st.name, kind: st.kind, origin: st.origin, coordinateNote: st.origin ? "WGS84 lon/lat" : st.offset ? "original projected units" : "local feet, y up", slopePct: S.slope, coveWidthFt: R.cove ? R.cove.width : st.coveWidthFt },
+    structures: R.perStructure.map(p => ({ id: p.st.id, type: p.st.type, widthFt: p.st.w, depthFt: p.st.h, rotationDeg: p.st.rot, footprintSqFt: p.st.w * p.st.h,
+      clearanceToWaterlineFt: p.minSd > 0 ? +p.minSd.toFixed(2) : 0, reachIntoWaterFt: +p.reach.toFixed(2), status: p.status, governingRule: p.governing ? p.governing.ruleId : null,
+      corners: C.rectCorners(p.st).map(toOut) })),
+    resolvedZones: R.zones.map(z => ({ id: z.id, label: z.label, authority: z.authority, innerFt: z.a, outerFt: z.b, basis: C.specLabel(z.outer), verified: z.verified !== false })),
+    metrics: R.metrics, findings: R.findings.map(f => ({ ruleId: f.ruleId, effect: f.rule.effect, severity: f.sev, unverifiedRule: !!f.unverified, structureId: f.st ? f.st.id : null,
+      areaSqFt: f.area, upslopeMoveFt: f.shortfall, detail: findingDetail(f), message: f.rule.message, citation: f.rule.citation })),
+    disclaimer: "Research prototype output. Not a survey, permit, or legal determination." };
+}
+$("expAudit").onclick = () => download(`audit-${S.pack.id}-${Date.now()}.json`, auditObject());
+$("expPack").onclick = () => download(`${S.pack.id}.json`, S.pack);
+$("expGeo").onclick = () => {
+  const st = S.site, feats = [
+    { type: "Feature", properties: { role: "parcel" }, geometry: { type: "Polygon", coordinates: [st.parcel.concat([st.parcel[0]]).map(toOut)] } },
+    { type: "Feature", properties: { role: "shoreline", label: S.pack.waterSurface.label, elevation: S.pack.waterSurface.elevation }, geometry: { type: "LineString", coordinates: st.shore.pts.map(toOut) } }];
+  for (const z of S.result.zones) for (const edge of ["a", "b"]) {
+    const v = z[edge]; if (!(Math.abs(v) < 2000) || v === 0) continue;
+    feats.push({ type: "Feature", properties: { role: "zoneBoundary", zone: z.id, label: z.label, edge: edge === "a" ? "inner" : "outer", offsetFt: +v.toFixed(3), verified: z.verified !== false },
+      geometry: { type: "MultiLineString", coordinates: isoCached(v).map(L => L.map(p => toOut({ x: p[0], y: p[1] }))) } });
+  }
+  for (const p of S.result.perStructure) feats.push({ type: "Feature", properties: { role: "structure", id: p.st.id, type: p.st.type, status: p.status }, geometry: { type: "Polygon", coordinates: [C.rectCorners(p.st).concat([C.rectCorners(p.st)[0]]).map(toOut)] } });
+  download(`site-${S.pack.id}.geojson`, { type: "FeatureCollection", name: st.name, features: feats });
+};
+
+/* ═══════════════ PRINTABLE PRE-PERMIT SITE SUMMARY ═══════════════ */
+$("btnReport").onclick = () => {
+  const keepSel = S.sel; S.sel = null; draw(true); const img = cv.toDataURL("image/png"); S.sel = keepSel; draw();
+  const R = S.result, P = S.pack, st = S.site, m = R.metrics, now = new Date();
+  const sevName = { violation: "Violation", permit: "Permit required", info: "Advisory" };
+  const zoneRows = R.zones.map(z => `<tr><td>${esc(z.label)}</td><td>${esc((P.jurisdictions || []).find(j => j.id === z.authority)?.name || z.authority || "")}</td><td class="n">${z.a < -9000 ? "−∞" : fmt(z.a)}</td><td class="n">${z.b > 9000 ? "∞" : fmt(z.b)}</td><td>${esc(C.specLabel(z.outer))}</td><td>${z.verified === false ? '<span class="uv">unverified</span>' : "sourced"}</td></tr>`).join("");
+  const structRows = R.perStructure.map(p => {
+    const zs = R.zones.filter(z => p.zoneAreas[z.id] > 0.5).map(z => `${esc(z.label)}: ${fmt(p.zoneAreas[z.id])} sq ft`).join("<br>") || "—";
+    const t = R.types[p.st.type] || {};
+    return `<tr><td>${esc(p.st.id)}</td><td>${esc(t.label || p.st.type)}</td><td class="n">${fmt(p.st.w)} × ${fmt(p.st.h)}</td><td class="n">${fmt(p.st.w * p.st.h)}</td><td>${t.impervious ? "Impervious" : "Pervious"}</td>
+      <td class="n">${p.minSd > 0 ? fmt(p.minSd) : "0 (crosses)"}</td><td class="n">${p.reach > 0.05 ? fmt(p.reach) : "—"}</td><td>${zs}</td><td class="st ${p.status}">${p.status === "ok" ? "Compliant" : p.status === "permit" ? "Permit" : "Violation"}${p.governing ? `<br><small>governing: ${esc(p.governing.ruleId)}, move ≈${fmt(p.governing.shortfall)} ft</small>` : ""}</td></tr>`;
+  }).join("");
+  const impRows = [["Private parcel area evaluated", `${fmt(m.parcelArea)} sq ft (${(m.parcelArea / 43560).toFixed(3)} ac)`], ["Impervious area on private parcel", `${fmt(m.impArea)} sq ft`], ["Impervious coverage", fmtPct(m.impPct) + (m.impLimit != null ? ` (limit ${m.impLimit}%, ${m.impLimitRule})` : "")], ["All impervious incl. off-parcel", `${fmt(m.impTotal)} sq ft`]]
+    .concat(R.zones.filter(z => z.b > 0 && m.impByZone[z.id] > 0.5).map(z => [`Impervious inside ${z.label}`, `${fmt(m.impByZone[z.id])} sq ft`]))
+    .map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`).join("");
+  const findRows = R.findings.map(f => `<tr class="${f.sev}"><td>${sevName[f.sev]}</td><td class="mono">${esc(f.ruleId)}${f.unverified ? '<br><span class="uv">unverified rule</span>' : ""}</td><td>${esc(f.st ? f.st.id + " · " + label(f.st.type) : "Site")}</td><td>${esc(f.rule.message)}<br><small>${esc(findingDetail(f))}</small></td><td><small>${esc(f.rule.citation)}</small></td></tr>`).join("") || `<tr><td colspan="5">No findings.</td></tr>`;
+  const counts = { v: R.findings.filter(f => f.sev === "violation").length, p: R.findings.filter(f => f.sev === "permit").length, i: R.findings.filter(f => f.sev === "info").length };
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pre-permit site summary · ${esc(st.name)}</title><style>
+  @page{size:letter;margin:.55in} body{font:10.5pt/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;margin:0;padding:24px;max-width:8.5in}
+  h1{font-size:16pt;margin:0} h2{font-size:11pt;margin:18px 0 6px;border-bottom:1.5px solid #111;padding-bottom:2px;text-transform:uppercase;letter-spacing:.05em}
+  .sub{color:#555;font-size:9.5pt} table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:4px} th,td{border:1px solid #bbb;padding:3px 5px;vertical-align:top;text-align:left} th{background:#f0f0f0}
+  td.n{text-align:right;font-family:ui-monospace,Menlo,monospace;white-space:nowrap} .mono{font-family:ui-monospace,Menlo,monospace}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:2px 10px;font-size:9.5pt} .kv b{font-weight:600}
+  .banner{border:2px solid #111;padding:8px 10px;margin:10px 0;display:flex;gap:18px;font-size:10pt} .banner b{font-size:14pt;font-family:ui-monospace,Menlo,monospace}
+  img{width:100%;border:1px solid #999;margin-top:6px} .uv{color:#8a5a00;font-weight:700;font-size:8.5pt} tr.violation td:first-child{color:#b00020;font-weight:700} tr.permit td:first-child{color:#8a5a00;font-weight:700}
+  .st.violation{color:#b00020;font-weight:700}.st.permit{color:#8a5a00;font-weight:700}.st.ok{color:#1b6e3a;font-weight:700}
+  .disc{border:1px solid #999;background:#fafafa;padding:8px;font-size:8.5pt;margin-top:14px} .sig{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px;font-size:9pt} .sig div{border-top:1px solid #111;padding-top:3px}
+  .noprint{margin-bottom:14px} @media print{.noprint{display:none} body{padding:0}} section{break-inside:avoid-page}
+  </style></head><body>
+  <div class="noprint"><button onclick="window.print()" style="font-size:12pt;padding:6px 14px">Print / Save as PDF</button></div>
+  <h1>Pre-Permit Shoreline Compliance Site Summary</h1>
+  <div class="sub">Open Riparian &amp; Shoreline Compliance Engine · riparian-core ${esc(C.VERSION)} · generated ${esc(now.toLocaleString())}</div>
+  <div class="banner"><span><b>${counts.v}</b><br>violations</span><span><b>${counts.p}</b><br>permit items</span><span><b>${counts.i}</b><br>advisories</span><span><b>${fmtPct(m.impPct)}</b><br>impervious</span></div>
+  <section><h2>1. Project &amp; rule basis</h2><div class="kv">
+   <b>Site</b><span>${esc(st.name)}</span>
+   <b>Geometry source</b><span>${st.kind === "demo" ? "Synthetic demo shoreline (not surveyed)" : esc(st.unitNote || "GeoJSON import")}${st.origin ? ` · origin ${st.origin.lat.toFixed(6)}, ${st.origin.lon.toFixed(6)}` : ""}</span>
+   <b>Rule pack</b><span>${esc(P.name)} (<span class="mono">${esc(P.id)}</span>, schema ${esc(P.schemaVersion)}${P.lastReviewed ? ", reviewed " + esc(P.lastReviewed) : ""})</span>
+   <b>Waterline datum</b><span>${esc(P.waterSurface.label)}: ${esc(P.waterSurface.elevation)} ${esc((P.units && P.units.elevation) || "ft")}</span>
+   <b>Terrain model</b><span>Uniform upland slope ${S.slope}% (contour offsets = Δelev ÷ slope)</span>
+   <b>Private boundary</b><span>${R.dParcel > 0 ? `${fmt(R.dParcel)} ft upland of the waterline (${esc(C.specLabel(P.parcel.privateBoundary))})${P.parcel.placeholder ? ' <span class="uv">placeholder</span>' : ""}` : "Waterline (project boundary)"}</span>
+   ${R.cove && R.cove.width != null ? `<b>Cove width at dock</b><span>${fmt(R.cove.width)} ft (limit ${fmt(R.cove.limit)} ft; facility reach ${fmt(R.cove.reach)} ft)</span>` : ""}
+   <b>Conflict policy</b><span>${esc(P.conflictPolicy || "mostRestrictive")}: overlapping rules all apply; the largest required clearance governs</span></div></section>
+  <section><h2>2. Site plan</h2><img src="${img}" alt="Site plan"></section>
+  <section><h2>3. Resolved regulatory offsets (from the waterline)</h2><table><tr><th>Zone</th><th>Authority</th><th>Inner (ft)</th><th>Outer (ft)</th><th>Basis</th><th>Status</th></tr>${zoneRows}</table></section>
+  <section><h2>4. Structures &amp; exact clearances</h2><table><tr><th>ID</th><th>Type</th><th>Size (ft)</th><th>Area (sq ft)</th><th>Surface</th><th>To waterline (ft)</th><th>Into water (ft)</th><th>Zones entered</th><th>Status</th></tr>${structRows}</table></section>
+  <section><h2>5. Impervious coverage</h2><table>${impRows}</table></section>
+  <section><h2>6. Findings &amp; ordinance citations</h2><table><tr><th>Severity</th><th>Rule</th><th>Structure</th><th>Requirement / measured</th><th>Citation</th></tr>${findRows}</table></section>
+  <section><h2>7. Verification notes &amp; sources</h2><ul style="font-size:9pt">${(P.verificationNotes || []).map(n => `<li>${esc(n)}</li>`).join("")}${(P.sources || []).map(s => `<li>${esc(s.title)}: ${esc(s.url)}</li>`).join("")}</ul></section>
+  <div class="disc"><b>Not a permit, survey, or legal determination.</b> This sheet is an automated pre-check built on a simplified terrain model and rule data that may be incomplete or out of date. Rules marked "unverified" have not been confirmed against the primary ordinance text. Every result must be confirmed with the permitting authorities (USACE, the utility, the county or city) and by a licensed surveyor or professional engineer before design or construction.</div>
+  <div class="sig"><div>Prepared by / date</div><div>Reviewed by (PE / RLS) / date</div></div>
+  </body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { toast("Allow pop-ups to open the printable summary."); return; }
+  w.document.open(); w.document.write(html); w.document.close(); bump("reports"); logLine("sys", "generated pre-permit site summary");
+};
+
+/* ═══════════════ FOOTER LINKS ═══════════════ */
+(function repoLinks() {
+  let repo = null;
+  if (/\.github\.io$/i.test(location.hostname)) { const user = location.hostname.split(".")[0], name = location.pathname.split("/").filter(Boolean)[0]; if (name) repo = `https://github.com/${user}/${name}`; }
+  $("lnkRepo").href = repo || "README.md";
+  $("lnkContrib").href = repo ? repo + "/blob/main/CONTRIBUTING.md" : "CONTRIBUTING.md";
+})();
+
+/* ═══════════════ BOOT ═══════════════ */
+window.addEventListener("resize", resize);
+new ResizeObserver(resize).observe(stage);
+(async function boot() {
+  renderFootMetrics(); bump("sessions");
+  $("verTag").textContent = `v2 · riparian-core ${C.VERSION} · geometry ⟂ JSON rule registry`;
+  try { await loadRegistry(); } catch (err) { toast(err.message); return; }
+  if (!S.packs[S.packId]) S.packId = Object.keys(S.packs)[0];
+  populatePacks();
+  $("slope").value = S.slope; $("slopeVal").textContent = `${S.slope}% (${(Math.atan(S.slope / 100) * 180 / Math.PI).toFixed(1)}°)`;
+  S.site = makeDemoSite(); rebuildSite(); S.pack = S.packs[S.packId];
+  renderSiteMeta(); resize();
+  setPack(S.packId, true);
+  logLine("sys", `loaded ${Object.keys(S.packs).length - 1} rule packs from ${S.packSource}`);
+})();
+</script>
+</body>
+</html>

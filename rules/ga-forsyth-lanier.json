@@ -1,0 +1,280 @@
+{
+  "schemaVersion": "0.2",
+  "id": "ga-forsyth-lanier",
+  "name": "Lake Lanier / Forsyth County, GA",
+  "state": "GA",
+  "waterbody": "Lake Sidney Lanier",
+  "lastReviewed": "2026-11-28",
+  "status": "flagship: county + state rules sourced; USACE property line is a placeholder",
+  "units": {
+    "length": "ft",
+    "elevation": "ft above MSL"
+  },
+  "waterSurface": {
+    "label": "Full summer pool",
+    "elevation": 1071,
+    "note": "1,071 ft is the full summer pool (1,070 ft in winter). It is the waterline datum, not the Corps property line."
+  },
+  "jurisdictions": [
+    {
+      "id": "usace",
+      "name": "USACE Mobile District, Lake Sidney Lanier Project"
+    },
+    {
+      "id": "forsyth",
+      "name": "Forsyth County, GA (UDC)"
+    },
+    {
+      "id": "ga-epd",
+      "name": "Georgia EPD"
+    }
+  ],
+  "conflictPolicy": "mostRestrictive",
+  "parcel": {
+    "privateBoundary": {
+      "contour": 1085
+    },
+    "placeholder": true,
+    "note": "PLACEHOLDER. The Corps property line is a surveyed boundary marked by monuments and red paint, and it is not one single elevation. Replace it with the line from the plat or survey."
+  },
+  "structureTypes": {},
+  "zones": [
+    {
+      "id": "lake",
+      "label": "Lake (below full pool)",
+      "authority": "usace",
+      "inner": -9999,
+      "outer": 0,
+      "color": "#3d8fb5"
+    },
+    {
+      "id": "usace_land",
+      "label": "USACE land (to Corps line)",
+      "authority": "usace",
+      "inner": 0,
+      "outer": {
+        "contour": 1085
+      },
+      "color": "#7e57c2",
+      "verified": false
+    },
+    {
+      "id": "state25",
+      "label": "GA state-waters buffer 25 ft",
+      "authority": "ga-epd",
+      "inner": 0,
+      "outer": 25,
+      "color": "#00897b"
+    },
+    {
+      "id": "fc_undisturbed",
+      "label": "Forsyth undisturbed buffer 50 ft",
+      "authority": "forsyth",
+      "inner": 0,
+      "outer": 50,
+      "color": "#43a047"
+    },
+    {
+      "id": "fc_impervious",
+      "label": "Forsyth impervious setback 75 ft",
+      "authority": "forsyth",
+      "inner": 0,
+      "outer": 75,
+      "color": "#f9a825"
+    }
+  ],
+  "rules": [
+    {
+      "id": "USACE-01",
+      "effect": "prohibit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "house",
+          "deck",
+          "patio",
+          "retaining_wall"
+        ]
+      },
+      "message": "Private structures are not allowed on USACE government property.",
+      "citation": "USACE Lake Sidney Lanier Shoreline Management Plan (2004, as amended)",
+      "verified": true
+    },
+    {
+      "id": "USACE-02",
+      "effect": "requirePermit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Needs a USACE Shoreline Use Permit + real-estate license. The number of dock permits is capped lake-wide.",
+      "citation": "USACE Lanier SMP; permit cap 10,615",
+      "verified": true
+    },
+    {
+      "id": "USACE-03",
+      "effect": "requireWithin",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The floating dock must sit on the water.",
+      "citation": "Engine sanity rule",
+      "verified": true
+    },
+    {
+      "id": "USACE-DOCK-MAX",
+      "effect": "maxDimension",
+      "value": 32,
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The dock (including any attached platform) may not exceed 32 ft × 32 ft.",
+      "citation": "Lanier SMP §15.3.1, 2018 administrative change",
+      "verified": true
+    },
+    {
+      "id": "USACE-DOCK-MIN",
+      "effect": "minDimension",
+      "value": 18,
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The smallest dock permitted is 18 ft × 24 ft (with a 10 × 20 ft slip).",
+      "citation": "Lanier SMP §15.3.1, 2018 administrative change",
+      "verified": true
+    },
+    {
+      "id": "USACE-WALK-MIN",
+      "effect": "minDimension",
+      "value": 4,
+      "appliesTo": {
+        "types": [
+          "dock_gangway"
+        ]
+      },
+      "message": "Walkways must be at least 4 ft wide.",
+      "citation": "Lanier SMP §15.3.1",
+      "verified": true
+    },
+    {
+      "id": "SIDE-15",
+      "effect": "minSideLineClearance",
+      "value": 15,
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Keep the dock ≥15 ft from the projected side lot lines.",
+      "citation": "Georgia Power's standard on its own lakes. NOT confirmed for USACE Lanier.",
+      "verified": false
+    },
+    {
+      "id": "GA-25",
+      "effect": "prohibit",
+      "zone": [
+        "state25"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "Land disturbance inside the 25-ft state-waters buffer needs an EPD variance.",
+      "citation": "GA Erosion & Sedimentation Act, O.C.G.A. § 12-7-6",
+      "verified": true
+    },
+    {
+      "id": "FC-50",
+      "effect": "prohibit",
+      "zone": [
+        "fc_undisturbed"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "The 50-ft vegetative buffer must stay undisturbed (a variance requires mitigation).",
+      "citation": "Forsyth County UDC; Buffer Mitigation/Revegetation Checklist (2022)",
+      "verified": true
+    },
+    {
+      "id": "FC-50-PATH",
+      "effect": "requirePermit",
+      "zone": [
+        "fc_undisturbed"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway"
+        ]
+      },
+      "message": "A walkway crossing the buffer needs county and USACE allowance. Confirm the allowed path width.",
+      "citation": "Forsyth County UDC; USACE SMP",
+      "verified": false
+    },
+    {
+      "id": "FC-75",
+      "effect": "prohibit",
+      "zone": [
+        "fc_impervious"
+      ],
+      "appliesTo": {
+        "impervious": true
+      },
+      "message": "No impervious surface within the 75-ft setback.",
+      "citation": "Forsyth County UDC; Buffer Mitigation/Revegetation Checklist (2022)",
+      "verified": true
+    },
+    {
+      "id": "FC-WS-25",
+      "effect": "advisory",
+      "metric": "imperviousPct",
+      "value": 25,
+      "message": "The water-supply watershed overlay caps impervious cover at 25%, calculated across the watershed rather than per parcel.",
+      "citation": "Forsyth County UDC, water supply watershed overlay",
+      "verified": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "Lanier SMP 2018 administrative change (dock dimensions)",
+      "url": "https://lakelanier.org/wp-content/uploads/2025/04/Admin-Change-192-sq-ft-2018.pdf"
+    },
+    {
+      "title": "Forsyth County buffer mitigation / revegetation checklist",
+      "url": "https://www.forsythco.com/Portals/0/Documents/CommunityDevelopment/Current%20Planning/Forsyth%20CountyBuffer%20Mitigation-Revegation%20Checkslist_20220214.pdf"
+    },
+    {
+      "title": "Forsyth UDC overlay districts (watershed impervious)",
+      "url": "https://www.zoneomics.com/code/forsyth-county-unincorporated-GA/chapter_22"
+    }
+  ],
+  "verificationNotes": [
+    "A '1,000 sq ft max dock' could not be confirmed. The Lanier SMP limits the dock to 32 ft × 32 ft (about 1,024 sq ft) and the slip to 20 × 28 ft.",
+    "A '15-ft view corridor' could not be confirmed for Lanier. SIDE-15 is Georgia Power's 15-ft side-line standard, kept but flagged unverified.",
+    "Ask Forsyth County Engineering where the 50/75-ft buffers are measured from on Lanier (full pool line vs. point of wrested vegetation)."
+  ]
+}

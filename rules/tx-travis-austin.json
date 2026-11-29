@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "0.2",
+  "id": "tx-travis-austin",
+  "name": "Lake Travis / LCRA Highland Lakes, TX",
+  "state": "TX",
+  "waterbody": "Lake Travis",
+  "lastReviewed": "2026-11-28",
+  "status": "681 datum + LCRA/Travis Co. triggers sourced; shoreline setback width unverified",
+  "units": {
+    "length": "ft",
+    "elevation": "ft above MSL"
+  },
+  "waterSurface": {
+    "label": "Normal conservation pool",
+    "elevation": 681,
+    "note": "For Lake Travis, the 681-ft MSL contour is the regulatory shoreline."
+  },
+  "jurisdictions": [
+    {
+      "id": "lcra",
+      "name": "Lower Colorado River Authority (HLWO)"
+    },
+    {
+      "id": "travis",
+      "name": "Travis County TNR"
+    },
+    {
+      "id": "lakeway",
+      "name": "City of Lakeway (example municipality)"
+    }
+  ],
+  "conflictPolicy": "mostRestrictive",
+  "parcel": {
+    "privateBoundary": 0
+  },
+  "structureTypes": {},
+  "zones": [
+    {
+      "id": "lake",
+      "label": "Lake (below 681)",
+      "authority": "lcra",
+      "inner": -9999,
+      "outer": 0,
+      "color": "#3d8fb5"
+    },
+    {
+      "id": "shoreline_setback",
+      "label": "Shoreline setback 25 ft (verify)",
+      "authority": "lcra",
+      "inner": 0,
+      "outer": 25,
+      "color": "#f9a825",
+      "verified": false
+    },
+    {
+      "id": "near691",
+      "label": "Within 500 ft of 691 contour (Lakeway)",
+      "authority": "lakeway",
+      "inner": 0,
+      "outer": {
+        "plus": [
+          {
+            "contour": 691
+          },
+          500
+        ]
+      },
+      "color": "#90a4ae"
+    }
+  ],
+  "rules": [
+    {
+      "id": "LCRA-IC-10K",
+      "effect": "maxImperviousSqFt",
+      "value": 10000,
+      "severity": "permit",
+      "message": "An LCRA development permit is required once impervious cover exceeds 10,000 sq ft (or disturbance exceeds 1 acre).",
+      "citation": "LCRA Highland Lakes Watershed Ordinance",
+      "verified": true
+    },
+    {
+      "id": "TC-WQ-15",
+      "effect": "maxImperviousPct",
+      "value": 15,
+      "severity": "permit",
+      "message": "Above 15% impervious cover (LCRA jurisdiction, west Travis County), permanent water-quality treatment is required.",
+      "citation": "Travis County TNR, permanent LID practices",
+      "verified": true
+    },
+    {
+      "id": "LKW-TSS-75",
+      "effect": "advisory",
+      "when": {
+        "slopeLte": 10
+      },
+      "message": "Within 500 ft of the 691 contour on slopes of 0–10%, BMPs must remove 75% of total suspended solids (Lakeway).",
+      "citation": "City of Lakeway code, Lake Travis Watershed",
+      "verified": true
+    },
+    {
+      "id": "LKW-TSS-90",
+      "effect": "advisory",
+      "when": {
+        "slopeGt": 10
+      },
+      "message": "Within 500 ft of the 691 contour on slopes over 10%, BMPs must remove 90% of total suspended solids (Lakeway).",
+      "citation": "City of Lakeway code, Lake Travis Watershed",
+      "verified": true
+    },
+    {
+      "id": "SETBACK-25",
+      "effect": "prohibit",
+      "zone": [
+        "shoreline_setback"
+      ],
+      "appliesTo": {
+        "impervious": true
+      },
+      "message": "No impervious cover within the shoreline setback. Set the width from the LCRA Technical Manual or the local code.",
+      "citation": "HLWO waterway setback (shoreline = 681 contour). Width NOT verified.",
+      "verified": false
+    },
+    {
+      "id": "LCRA-FILL",
+      "effect": "requirePermit",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "riprap",
+          "retaining_wall"
+        ]
+      },
+      "message": "Fill, walls or riprap below 681 fall under the Highland Lakes Dredge and Fill Ordinance.",
+      "citation": "LCRA Highland Lakes Dredge and Fill Ordinance",
+      "verified": true
+    },
+    {
+      "id": "DOCK-PERMIT",
+      "effect": "requirePermit",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "A dock permit is needed from whichever authority governs the lot (LCRA, Travis County or the city).",
+      "citation": "Varies by jurisdiction. Confirm.",
+      "verified": false
+    },
+    {
+      "id": "DOCK-WATER",
+      "effect": "requireWithin",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The floating dock must sit on the water.",
+      "citation": "Engine sanity rule",
+      "verified": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "LCRA Highland Lakes Watershed Ordinance",
+      "url": "https://www.lcra.org/water/permits-contracts/watershed-management-ordinance/"
+    },
+    {
+      "title": "Travis County TNR permanent LID practices (15% trigger)",
+      "url": "https://traviscountytx.gov/tnr/permits/low-impact-development/permanent-lid-practices"
+    },
+    {
+      "title": "Lakeway code: Lake Travis watershed (691 contour, slope tiers)",
+      "url": "https://ecode360.com/38618829"
+    },
+    {
+      "title": "Lago Vista definitions (681 shoreline)",
+      "url": "https://lagovistatexas.gov/DocumentCenter/View/5180"
+    }
+  ],
+  "verificationNotes": [
+    "The '25-ft shoreline setback' could not be confirmed. The HLWO says the Lake Travis setback starts at the 681 contour, but the width was not in the sources reviewed.",
+    "'Slope-tiered impervious caps' could not be confirmed. The slope tiers found (Lakeway) set BMP removal rates of 75% vs 90% TSS, not impervious caps. They are modeled as advisories."
+  ]
+}

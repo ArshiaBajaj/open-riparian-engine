@@ -1,0 +1,232 @@
+{
+  "schemaVersion": "0.2",
+  "id": "ga-cherokee-allatoona",
+  "name": "Lake Allatoona / Cherokee County, GA",
+  "state": "GA",
+  "waterbody": "Allatoona Lake",
+  "lastReviewed": "2026-11-28",
+  "status": "county buffers sourced; USACE line + cove rule unverified",
+  "units": {
+    "length": "ft",
+    "elevation": "ft above MSL"
+  },
+  "waterSurface": {
+    "label": "Summer pool",
+    "elevation": 840,
+    "note": "Summer pool has been 840 ft since 1957 (winter drawdown 823 ft)."
+  },
+  "jurisdictions": [
+    {
+      "id": "usace",
+      "name": "USACE Mobile District, Allatoona Lake Project"
+    },
+    {
+      "id": "cherokee",
+      "name": "Cherokee County, GA"
+    },
+    {
+      "id": "ga-epd",
+      "name": "Georgia EPD"
+    }
+  ],
+  "conflictPolicy": "mostRestrictive",
+  "parcel": {
+    "privateBoundary": {
+      "contour": 860
+    },
+    "placeholder": true,
+    "note": "PLACEHOLDER: 840 ft is the waterline, not the Corps property line. Replace this with the surveyed government line."
+  },
+  "structureTypes": {},
+  "zones": [
+    {
+      "id": "lake",
+      "label": "Lake (below summer pool)",
+      "authority": "usace",
+      "inner": -9999,
+      "outer": 0,
+      "color": "#3d8fb5"
+    },
+    {
+      "id": "usace_land",
+      "label": "USACE land (to Corps line)",
+      "authority": "usace",
+      "inner": 0,
+      "outer": {
+        "contour": 860
+      },
+      "color": "#7e57c2",
+      "verified": false
+    },
+    {
+      "id": "state25",
+      "label": "GA state-waters buffer 25 ft",
+      "authority": "ga-epd",
+      "inner": 0,
+      "outer": 25,
+      "color": "#00897b"
+    },
+    {
+      "id": "cc_undisturbed",
+      "label": "Cherokee undisturbed buffer 50 ft",
+      "authority": "cherokee",
+      "inner": 0,
+      "outer": 50,
+      "color": "#43a047"
+    },
+    {
+      "id": "cc_impervious",
+      "label": "Cherokee impervious setback 75 ft",
+      "authority": "cherokee",
+      "inner": 0,
+      "outer": 75,
+      "color": "#f9a825"
+    }
+  ],
+  "rules": [
+    {
+      "id": "USACE-01",
+      "effect": "prohibit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "house",
+          "deck",
+          "patio",
+          "retaining_wall"
+        ]
+      },
+      "message": "Private structures are not allowed on USACE government property.",
+      "citation": "USACE Allatoona Lake Shoreline Management Plan",
+      "verified": true
+    },
+    {
+      "id": "USACE-02",
+      "effect": "requirePermit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Needs a USACE Shoreline Use Permit / license.",
+      "citation": "USACE Allatoona Lake Shoreline Management Plan",
+      "verified": true
+    },
+    {
+      "id": "USACE-03",
+      "effect": "requireWithin",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The floating dock must sit on the water.",
+      "citation": "Engine sanity rule",
+      "verified": true
+    },
+    {
+      "id": "COVE-THIRD",
+      "effect": "maxCoveFraction",
+      "value": 0.3333,
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "A dock may not reach more than 1/3 of the way across a cove.",
+      "citation": "A common reservoir standard (Georgia Power, TVA 18 CFR 1304.204, Lincoln Co. NC). Confirm it in the Allatoona SMP.",
+      "verified": false
+    },
+    {
+      "id": "GA-25",
+      "effect": "prohibit",
+      "zone": [
+        "state25"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "Disturbance inside the 25-ft state-waters buffer needs an EPD variance.",
+      "citation": "O.C.G.A. § 12-7-6; Cherokee Co. Development Regs §2",
+      "verified": true
+    },
+    {
+      "id": "CC-50",
+      "effect": "prohibit",
+      "zone": [
+        "cc_undisturbed"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "The 50-ft county stream buffer (which includes the state buffer) must stay undisturbed.",
+      "citation": "Cherokee County Stream Buffer Protection Ordinance; Dev. Regs §2 (rev. 2021)",
+      "verified": true
+    },
+    {
+      "id": "CC-50-PATH",
+      "effect": "requirePermit",
+      "zone": [
+        "cc_undisturbed"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway"
+        ]
+      },
+      "message": "A walkway through the county buffer needs approval (variance/ZBA).",
+      "citation": "Cherokee County Stream Buffer Protection Ordinance",
+      "verified": false
+    },
+    {
+      "id": "CC-75",
+      "effect": "prohibit",
+      "zone": [
+        "cc_impervious"
+      ],
+      "appliesTo": {
+        "impervious": true
+      },
+      "message": "No impervious surface within the 75-ft setback.",
+      "citation": "Cherokee County plan review checklist; Stream Buffer Protection Ordinance",
+      "verified": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "Cherokee County Development Inspection plan review checklist",
+      "url": "https://cherokeecountyga.gov/dsc/_resources/documents/Review-Checklist-Items/Development%20Inspection%20Plan%20Review%20Checklist%20-%20final.pdf"
+    },
+    {
+      "title": "Cherokee County Engineering Section 2 definitions (rev. 2021)",
+      "url": "https://cherokeecountyga.gov/Engineering/_resources//Section-2-Revision-final-3-16-2021.pdf"
+    },
+    {
+      "title": "Allatoona Dam / lake facts",
+      "url": "https://en.wikipedia.com/wiki/Allatoona_Dam"
+    }
+  ],
+  "verificationNotes": [
+    "840 ft is the summer pool (waterline). It is not the Corps property line; the 860 ft value is a placeholder.",
+    "The 1/3-cove-width rule was found in Georgia Power, TVA and Lincoln Co. NC rules, but not yet in the Allatoona SMP text.",
+    "Cherokee also has a 150-ft buffer on the Etowah and Little Rivers. It is not modeled here because those are rivers, not the lake shoreline."
+  ]
+}

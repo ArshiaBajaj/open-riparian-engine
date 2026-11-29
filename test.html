@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>riparian-core · test suite</title>
+<style>
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:#f3efe6;color:#1c2830}
+  main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:20px;margin:0 0 4px} .sub{color:#6a757d;margin:0 0 20px;font-size:13px}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+  .score{font:600 15px ui-monospace,Menlo,monospace;padding:6px 12px;border-radius:8px;background:#fff;border:1px solid #ddd6c8}
+  .score.ok{color:#1f6e43;border-color:#a5d6b7;background:#eef8f1} .score.bad{color:#9b2c1f;border-color:#efb3a8;background:#fdf0ed}
+  button{font:inherit;padding:6px 12px;border-radius:7px;border:1px solid #ddd6c8;background:#fff;cursor:pointer}
+  .t{background:#fff;border:1px solid #ddd6c8;border-left:4px solid #ccc;border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:10px}
+  .t.pass{border-left-color:#2e8b57} .t.fail{border-left-color:#c0392b}
+  .t .h{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+  .t .tag{font:700 11px ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:5px;white-space:nowrap}
+  .pass .tag{background:#e3f4ea;color:#1f6e43} .fail .tag{background:#fde4df;color:#9b2c1f}
+  .t pre{margin:6px 0 0;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#45525a}
+  .src{font-size:12px;color:#6a757d;margin-top:18px} a{color:#0e6a87}
+</style>
+</head>
+<body>
+<main>
+  <h1>riparian-core.js: automated edge-case tests</h1>
+  <p class="sub">The same 8 tests run in CI (<code>node scripts/test.mjs</code>). Expected values come from closed-form geometry, not from earlier runs.</p>
+  <div class="bar"><span class="score" id="score">running…</span><button id="rerun">Run again</button><a href="index.html">← back to the app</a></div>
+  <div id="out"></div>
+  <p class="src" id="src"></p>
+</main>
+<script src="riparian-core.js"></script>
+<script src="bundle.js"></script>
+<script src="tests/core-tests.js"></script>
+<script>
+"use strict";
+async function loadData() {
+  if (location.protocol.startsWith("http")) {
+    try {
+      const manifest = await (await fetch("rules/index.json", { cache: "no-store" })).json(), packs = {};
+      await Promise.all(manifest.packs.map(async e => { packs[e.id] = await (await fetch("rules/" + e.file, { cache: "no-store" })).json(); }));
+      return { manifest, packs, source: "live rules/ folder" };
+    } catch (e) { /* fall through to the bundle */ }
+  }
+  const b = window.RIPARIAN_BUNDLE || { manifest: null, packs: {} };
+  return { manifest: b.manifest, packs: b.packs, source: "embedded bundle.js (offline / file://)" };
+}
+async function run() {
+  const out = document.getElementById("out"); out.innerHTML = "";
+  const data = await loadData();
+  const tests = RiparianTests(RiparianCore, data);
+  let pass = 0;
+  for (const t of tests) {
+    const t0 = performance.now(); let r;
+    try { r = t.run(); } catch (e) { r = { pass: false, detail: String(e && e.stack || e) }; }
+    const ms = (performance.now() - t0).toFixed(1);
+    if (r.pass) pass++;
+    const el = document.createElement("div"); el.className = "t " + (r.pass ? "pass" : "fail");
+    el.innerHTML = `<div class="h"><span></span><span class="tag">${r.pass ? "PASS" : "FAIL"} · ${ms} ms</span></div><pre></pre>`;
+    el.querySelector(".h span").textContent = t.name; el.querySelector("pre").textContent = r.detail;
+    out.appendChild(el);
+  }
+  const s = document.getElementById("score");
+  s.textContent = `${pass} / ${tests.length} passed`; s.className = "score " + (pass === tests.length ? "ok" : "bad");
+  document.getElementById("src").textContent = `riparian-core v${RiparianCore.VERSION} · rule data from ${data.source} · ${navigator.userAgent.split(") ")[0]})`;
+}
+document.getElementById("rerun").onclick = run;
+run();
+</script>
+</body>
+</html>

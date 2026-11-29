@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "0.2",
+  "id": "nc-mecklenburg-norman",
+  "name": "Lake Norman / Mecklenburg County, NC (Duke Energy)",
+  "state": "NC",
+  "waterbody": "Lake Norman",
+  "lastReviewed": "2026-11-28",
+  "status": "state Catawba buffer sourced; town watershed buffer + Duke pier limits need confirmation",
+  "units": {
+    "length": "ft",
+    "elevation": "ft above MSL"
+  },
+  "waterSurface": {
+    "label": "Full pond",
+    "elevation": 760,
+    "note": "Duke Energy full pond is 760 ft. The landward edge at full pond is the project boundary."
+  },
+  "jurisdictions": [
+    {
+      "id": "ncdeq",
+      "name": "NC DEQ, Division of Water Resources"
+    },
+    {
+      "id": "duke",
+      "name": "Duke Energy Lake Services (FERC project)"
+    },
+    {
+      "id": "town",
+      "name": "Town of Cornelius / Huntersville / Davidson"
+    }
+  ],
+  "conflictPolicy": "mostRestrictive",
+  "parcel": {
+    "privateBoundary": 0,
+    "note": "On Duke lakes the project boundary is the full pond line, so private land starts at 760."
+  },
+  "structureTypes": {},
+  "zones": [
+    {
+      "id": "lake",
+      "label": "Lake (below full pond)",
+      "authority": "duke",
+      "inner": -9999,
+      "outer": 0,
+      "color": "#3d8fb5"
+    },
+    {
+      "id": "catawba_z1",
+      "label": "Catawba Zone 1 (30 ft undisturbed)",
+      "authority": "ncdeq",
+      "inner": 0,
+      "outer": 30,
+      "color": "#2e7d32"
+    },
+    {
+      "id": "catawba_z2",
+      "label": "Catawba Zone 2 (30–50 ft managed)",
+      "authority": "ncdeq",
+      "inner": 30,
+      "outer": 50,
+      "color": "#9ccc65"
+    },
+    {
+      "id": "town_ws",
+      "label": "Town watershed buffer 50 ft (verify)",
+      "authority": "town",
+      "inner": 0,
+      "outer": 50,
+      "color": "#f9a825",
+      "verified": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "NC-Z1",
+      "effect": "prohibit",
+      "zone": [
+        "catawba_z1"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "Zone 1 (the first 30 ft from full pond) must stay undisturbed.",
+      "citation": "15A NCAC 02B .0614 (formerly .0243)",
+      "verified": true
+    },
+    {
+      "id": "NC-Z1-ACCESS",
+      "effect": "requirePermit",
+      "zone": [
+        "catawba_z1"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway"
+        ]
+      },
+      "message": "Lake access through the buffer: check the Table of Uses (allowable vs. allowable-with-mitigation).",
+      "citation": "15A NCAC 02B .0614 Table of Uses",
+      "verified": true
+    },
+    {
+      "id": "NC-Z2",
+      "effect": "requirePermit",
+      "zone": [
+        "catawba_z2"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "message": "Zone 2 (30–50 ft) allows some uses, but vegetation must remain or be restored. Authorization may be needed.",
+      "citation": "15A NCAC 02B .0614",
+      "verified": true
+    },
+    {
+      "id": "TOWN-WS",
+      "effect": "prohibit",
+      "zone": [
+        "town_ws"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway"
+      ],
+      "message": "The town's watershed overlay lake buffer (40–100 ft depending on town and density). Set the width for the specific lot.",
+      "citation": "Charlotte-Mecklenburg Watershed Protection guide (rev. 2005). Confirm current town ordinance.",
+      "verified": false
+    },
+    {
+      "id": "DUKE-COVE",
+      "effect": "maxCoveFraction",
+      "value": 0.3333,
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "A pier facility in a cove may not extend more than 1/3 of the cove width.",
+      "citation": "Lincoln Co. NC code (Lake Norman, 760-ft datum). Confirm in Duke Shoreline Management Guidelines for Mecklenburg lots.",
+      "verified": false
+    },
+    {
+      "id": "DUKE-REACH-80",
+      "effect": "maxReach",
+      "value": 80,
+      "severity": "permit",
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Beyond 80 ft from shore, an extension is only justified to reach 10 ft of depth at full pond.",
+      "citation": "Lincoln Co. NC code (Lake Norman)",
+      "verified": false
+    },
+    {
+      "id": "DUKE-REACH-120",
+      "effect": "maxReach",
+      "value": 120,
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Absolute maximum pier extension of 120 ft from shore.",
+      "citation": "Lincoln Co. NC code (Lake Norman)",
+      "verified": false
+    },
+    {
+      "id": "DUKE-1000",
+      "effect": "maxFootprint",
+      "aggregate": true,
+      "zone": [
+        "lake"
+      ],
+      "value": 1000,
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Structures over the water (past the 760 line) are capped at 1,000 sq ft.",
+      "citation": "Secondary source (Lake Norman realty summary of Duke SMG). Verify in the SMG.",
+      "verified": false
+    },
+    {
+      "id": "DUKE-PERMIT",
+      "effect": "advisory",
+      "message": "Any work below 760 needs a Duke Energy Lake Services permit, applied for through LAPS. Lake permits are valid for 1 year.",
+      "citation": "Duke Energy Lake Services FAQ",
+      "verified": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "15A NCAC 02B .0614 Catawba buffer rule",
+      "url": "https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-02B-0614"
+    },
+    {
+      "title": "NCDEQ: Catawba buffer zones (30 ft + 20 ft)",
+      "url": "https://www.deq.nc.gov/blog/2025/08/04/time-national-water-quality-month-ncdeq-highlights-key-water-quality-protection-tool"
+    },
+    {
+      "title": "Lincoln County NC code: Lake Norman piers",
+      "url": "https://codelibrary.amlegal.com/codes/lincolncounty/latest/lincoln_nc/0-0-0-4192"
+    },
+    {
+      "title": "Charlotte-Mecklenburg watershed buffer guide",
+      "url": "https://localdocs.charlotte.edu/StormWater_Svcs/Reports_Studies/WatershedAppendixA.pdf"
+    },
+    {
+      "title": "Duke Energy Lake Services FAQ",
+      "url": "https://duke-energy.com/community/lakes/services/permits-shoreline-activities/faqs"
+    }
+  ],
+  "verificationNotes": [
+    "A '100-ft SWIM buffer of 30 + 20 + 50' does not match the sources. SWIM buffers are Charlotte stream buffers. Lake Norman's shoreline falls under the state Catawba rule (30 ft undisturbed + 20 ft managed, from full pond) plus each town's watershed buffer.",
+    "The Duke pier limits are confirmed in Lincoln County's Lake Norman ordinance but still need confirming in Duke's guidelines for Mecklenburg-side lots."
+  ]
+}

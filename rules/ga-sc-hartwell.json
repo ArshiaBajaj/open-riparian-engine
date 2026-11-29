@@ -1,0 +1,201 @@
+{
+  "schemaVersion": "0.2",
+  "id": "ga-sc-hartwell",
+  "name": "Lake Hartwell / USACE Savannah District (GA–SC)",
+  "state": "GA/SC",
+  "waterbody": "Hartwell Lake",
+  "lastReviewed": "2026-11-28",
+  "status": "USACE program rules sourced; property line + riprap zone width are placeholders",
+  "units": {
+    "length": "ft",
+    "elevation": "ft above MSL"
+  },
+  "waterSurface": {
+    "label": "Normal pool",
+    "elevation": 660,
+    "note": "660 ft is the design full pool. USACE changed Hartwell's operating levels in 2026, so check the current guide curve. The rules here use 660 as the regulatory datum."
+  },
+  "jurisdictions": [
+    {
+      "id": "usace",
+      "name": "USACE Savannah District, Hartwell Dam & Lake"
+    },
+    {
+      "id": "ga-epd",
+      "name": "Georgia EPD (Georgia-side parcels only)"
+    }
+  ],
+  "conflictPolicy": "mostRestrictive",
+  "parcel": {
+    "privateBoundary": {
+      "contour": 670
+    },
+    "placeholder": true,
+    "note": "PLACEHOLDER Corps property line. Use the surveyed government boundary."
+  },
+  "structureTypes": {},
+  "zones": [
+    {
+      "id": "lake",
+      "label": "Lake (below 660)",
+      "authority": "usace",
+      "inner": -9999,
+      "outer": 0,
+      "color": "#3d8fb5"
+    },
+    {
+      "id": "usace_land",
+      "label": "USACE land (to Corps line)",
+      "authority": "usace",
+      "inner": 0,
+      "outer": {
+        "contour": 670
+      },
+      "color": "#7e57c2",
+      "verified": false
+    },
+    {
+      "id": "waterline",
+      "label": "Waterline stabilization band",
+      "authority": "usace",
+      "inner": -15,
+      "outer": 5,
+      "color": "#8d6e63",
+      "verified": false
+    },
+    {
+      "id": "state25",
+      "label": "GA state-waters buffer 25 ft (GA side)",
+      "authority": "ga-epd",
+      "inner": 0,
+      "outer": 25,
+      "color": "#00897b"
+    }
+  ],
+  "rules": [
+    {
+      "id": "USACE-01",
+      "effect": "prohibit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "house",
+          "deck",
+          "patio",
+          "retaining_wall"
+        ]
+      },
+      "message": "Private structures are not allowed on USACE government property.",
+      "citation": "Hartwell Lake Shoreline Management Plan",
+      "verified": true
+    },
+    {
+      "id": "USACE-DOCK",
+      "effect": "requirePermit",
+      "zone": [
+        "usace_land",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_gangway",
+          "dock_float"
+        ]
+      },
+      "message": "Docks need a USACE Shoreline Use Permit, and only on shoreline allocated for limited development (shown green on the allocation maps).",
+      "citation": "Hartwell Lake SMP: shoreline allocations",
+      "verified": true
+    },
+    {
+      "id": "USACE-03",
+      "effect": "requireWithin",
+      "zone": [
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "dock_float"
+        ]
+      },
+      "message": "The floating dock must sit on the water.",
+      "citation": "Engine sanity rule",
+      "verified": true
+    },
+    {
+      "id": "USACE-BRUSH",
+      "effect": "requirePermit",
+      "zone": [
+        "usace_land"
+      ],
+      "appliesTo": {
+        "types": [
+          "underbrush"
+        ]
+      },
+      "message": "Underbrushing on Corps land needs a Shoreline Use Permit. Only vegetation under 3 in. diameter (measured at ground level) may be cut.",
+      "citation": "USACE Savannah District SUP changes (2016)",
+      "verified": true
+    },
+    {
+      "id": "USACE-RIPRAP",
+      "effect": "requirePermit",
+      "zone": [
+        "waterline",
+        "lake"
+      ],
+      "appliesTo": {
+        "types": [
+          "riprap"
+        ]
+      },
+      "message": "Shoreline stabilization / erosion control at or below 660 ft needs a USACE permit.",
+      "citation": "Hartwell SMP: 'Erosion Control' and 'Activities Below 660 msl'",
+      "verified": true
+    },
+    {
+      "id": "GA-25",
+      "effect": "prohibit",
+      "zone": [
+        "state25"
+      ],
+      "appliesTo": {
+        "disturbance": true
+      },
+      "except": [
+        "dock_gangway",
+        "riprap"
+      ],
+      "message": "Georgia-side parcels: disturbance inside the 25-ft state-waters buffer needs an EPD variance. Ignore this rule for South Carolina parcels.",
+      "citation": "O.C.G.A. § 12-7-6",
+      "verified": true
+    },
+    {
+      "id": "USACE-ALLOC",
+      "effect": "advisory",
+      "message": "Check the Hartwell shoreline allocation map before designing anything. Docks are only possible on limited-development shoreline.",
+      "citation": "Hartwell Lake SMP allocation maps",
+      "verified": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "Hartwell Lake Shoreline Management Program (archived index)",
+      "url": "https://webarchive.library.unt.edu/eot2008/20090114061908/http:/www.sas.usace.army.mil/lakes/hartwell/hsmindex.htm"
+    },
+    {
+      "title": "Savannah District fact sheets (underbrushing < 3 in.)",
+      "url": "https://webarchive.library.unt.edu/web/20161019143214/http://www.sas.usace.army.mil/Media/Fact-Sheets"
+    },
+    {
+      "title": "2026 Hartwell lake-level change (news)",
+      "url": "https://www.fox5atlanta.com/news/hartwell-lake-wont-be-same-why-army-corps-is-changing-how-high-water-can-rise"
+    }
+  ],
+  "verificationNotes": [
+    "The Corps property line (670) and the width of the waterline stabilization band are modeling placeholders.",
+    "Hartwell spans GA and SC. GA-25 applies only to Georgia-side parcels; SC county rules are not yet modeled."
+  ]
+}

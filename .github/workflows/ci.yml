@@ -1,0 +1,18 @@
+name: validate-rules-and-geometry
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate every rule pack + run the 8 geometry tests
+        run: node scripts/test.mjs
+      - name: Check bundle.js matches rules/ (run `node scripts/build.mjs` if this fails)
+        run: node scripts/build.mjs --check
