@@ -2,7 +2,7 @@
 
 An open-source, in-browser pre-check for lakefront projects. It takes a parcel and a shoreline, offsets the waterline into regulatory buffers, and audits docks, decks, patios and walls against **pluggable JSON rule packs**. Each pack covers one county, utility, or Army Corps lake.
 
-**Live demo:** `https://<your-username>.github.io/open-riparian-engine/` · **Tests:** `/test.html`
+**Live demo:** https://arshiabajaj.github.io/open-riparian-engine/ · **Tests:** https://arshiabajaj.github.io/open-riparian-engine/test.html
 
 > ⚠️ Research prototype. Not a survey, permit, or legal determination. Rules marked `"verified": false` have not been confirmed against the primary ordinance text.
 

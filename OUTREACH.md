@@ -8,7 +8,7 @@ Replace each [bracketed field]. Address recipients by title and last name. Send 
 
 Dear Mr./Ms. [Last name],
 
-I'm Arshia Bajaj, a student at South Forsyth High School, and I've built a free, open-source tool that checks a Lake Lanier site plan against Forsyth County's 50-ft and 75-ft buffers, the Georgia 25-ft state buffer, and the Corps' dock size limits, then prints a one-page pre-permit summary with citations: [live link].
+I'm Arshia Bajaj, a student at South Forsyth High School, and I've built a free, open-source tool that checks a Lake Lanier site plan against Forsyth County's 50-ft and 75-ft buffers, the Georgia 25-ft state buffer, and the Corps' dock size limits, then prints a one-page pre-permit summary with citations: https://arshiabajaj.github.io/open-riparian-engine/.
 In this 45-second demo, a dock and deck are dragged around a lot and the violations update instantly: [Loom link].
 I'm not selling anything yet. I'm trying to learn where buffer and permit problems actually cost your crews time, and which rules I've modeled wrong.
 Would you have 15 minutes this week for a call, or let me run one of your recent jobs through it?
